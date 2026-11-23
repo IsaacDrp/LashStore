@@ -1,0 +1,26 @@
+# LSSPVI — configuración base (ADR-006).
+# Credenciales: variables de entorno DB_USER / DB_PASSWORD, o el archivo local ./config/application.properties
+# (ignorado por Git y cargado automáticamente por Spring Boot).
+lashstore:
+  db:
+    host: ${DB_HOST:localhost}
+    port: ${DB_PORT:3306}
+    name: ${DB_NAME:lash_store}
+
+spring:
+  application:
+    name: lash-store
+  datasource:
+    # 'timezone' es el parámetro nativo de MariaDB Connector/J 3.x (RNF-06)
+    url: jdbc:mariadb://${lashstore.db.host}:${lashstore.db.port}/${lashstore.db.name}?timezone=America/Mexico_City
+    username: ${DB_USER:lash}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # El esquema lo gobierna exclusivamente IADRP_DDL.sql; Hibernate solo lo valida.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: America/Mexico_City

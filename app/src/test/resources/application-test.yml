@@ -1,0 +1,7 @@
+# Perfil de pruebas: la suite reinstala el DDL en esta base (nunca en lash_store de desarrollo).
+lashstore:
+  db:
+    name: lash_store_test
+  test:
+    # Relativo a app/ (directorio de trabajo de Maven Surefire)
+    ddl-path: ../doc/IADRP_DDL.sql
