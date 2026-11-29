@@ -59,7 +59,7 @@ jobs:
           DB_PASSWORD: testroot
         run: |
           chmod +x mvnw
-          ./mvnw -B test
+          ./mvnw -B -ntp -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn test
 
   # ── Build & Push de imagen Docker en bastion ─────────────────────
   build-push:

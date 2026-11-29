@@ -1,4 +1,14 @@
 # Perfil de pruebas: la suite reinstala el DDL en esta base (nunca en lash_store de desarrollo).
+spring:
+  main:
+    banner-mode: off
+    log-startup-info: false
+
+logging:
+  level:
+    root: WARN
+    mx.unam.dgtic.lashstore: INFO
+
 lashstore:
   db:
     name: lash_store_test
