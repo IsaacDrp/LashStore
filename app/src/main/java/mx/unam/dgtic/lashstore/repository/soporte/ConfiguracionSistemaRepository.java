@@ -14,4 +14,6 @@ public interface ConfiguracionSistemaRepository extends JpaRepository<Configurac
     Optional<ConfiguracionSistema> findByClave(String clave);
 
     List<ConfiguracionSistema> findByModuloSistemaCodigo(String codigoModulo);
+
+    List<ConfiguracionSistema> findByModuloSistemaCodigoOrderByIdAsc(String codigoModulo);
 }

@@ -21,6 +21,8 @@ public interface LoteProductoRepository extends JpaRepository<LoteProducto, Inte
 
     List<LoteProducto> findByProductoIdOrderByIdAsc(Integer idProducto);
 
+    boolean existsByProductoId(Integer idProducto);
+
     @Query("""
             SELECT lp
             FROM LoteProducto lp

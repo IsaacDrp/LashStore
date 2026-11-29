@@ -10,6 +10,7 @@ import mx.unam.dgtic.lashstore.exception.CajaSinSesionAbiertaException;
 import mx.unam.dgtic.lashstore.exception.RecursoNoEncontradoException;
 import mx.unam.dgtic.lashstore.exception.ReglaNegocioException;
 import mx.unam.dgtic.lashstore.exception.StockVendibleInsuficienteException;
+import mx.unam.dgtic.lashstore.service.inventario.SemaforoCaducidadService;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
@@ -22,9 +23,9 @@ import java.math.RoundingMode;
 import java.sql.Date;
 import java.sql.Timestamp;
 import java.sql.Types;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -46,7 +47,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class VentaDirectaServiceImpl implements VentaDirectaService {
 
-    private static final ZoneId ZONA_MEXICO = ZoneId.of("America/Mexico_City");
     private static final DateTimeFormatter FORMATO_FOLIO = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
     private static final int ESTADO_CAJA_ABIERTA = 1;
@@ -65,6 +65,8 @@ public class VentaDirectaServiceImpl implements VentaDirectaService {
     private static final BigDecimal CERO = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
 
     private final JdbcClient jdbcClient;
+    private final SemaforoCaducidadService semaforoCaducidadService;
+    private final Clock clock;
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -93,11 +95,12 @@ public class VentaDirectaServiceImpl implements VentaDirectaService {
         // 4. Bloquear sesión de caja abierta del cajero (cajero_abierto_uq = id_cajero si ABIERTA)
         CajaSesionBloqueada cajaSesion = bloquearSesionCajaAbierta(solicitud.idCajero());
 
-        // 5. Paso 1 ADR-007: Bloquear producto en orden ascendente de PK
+        // 5. Paso 1 ADR-007: Bloquear producto en orden ascendente de PK y sincronizar semáforo (Lazy Evaluation)
         Map<Integer, ProductoBloqueado> productosPorId = bloquearProductos(idsProductos);
+        semaforoCaducidadService.sincronizarLotesPorProductos(idsProductos);
 
         // 6. Paso 2 ADR-007: Bloquear lotes candidatos vendibles en orden ascendente de PK
-        LocalDate hoy = LocalDate.now(ZONA_MEXICO);
+        LocalDate hoy = LocalDate.now(clock);
         List<LoteBloqueado> lotesCandidatos = bloquearLotesCandidatos(idsProductos, hoy);
 
         // 7. Paso 3 ADR-007: Ordenamiento FEFO/FIFO en memoria y partición Split-Batch
@@ -110,7 +113,7 @@ public class VentaDirectaServiceImpl implements VentaDirectaService {
         descontarExistencias(planVenta.lineas(), cantidadesPorProducto);
 
         // 10. Registrar venta, detalle_venta y acumulados de caja_sesion
-        LocalDateTime ahora = LocalDateTime.now(ZONA_MEXICO).truncatedTo(ChronoUnit.SECONDS);
+        LocalDateTime ahora = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
         String folio = generarFolio(ahora);
         String clienteReferencia = solicitud.clienteReferencia() != null
                 ? solicitud.clienteReferencia().trim()

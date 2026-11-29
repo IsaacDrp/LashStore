@@ -17,6 +17,9 @@ lashstore:
     key-hex: ${IMGPROXY_KEY:}
     salt-hex: ${IMGPROXY_SALT:}
     path-prefix: ${IMGPROXY_PATH_PREFIX:}
+  scheduler:
+    enabled: ${SCHEDULER_ENABLED:true}
+    semaforo-cron: ${SCHEDULER_SEMAFORO_CRON:0 0/15 * * * *}
 
 spring:
   application:

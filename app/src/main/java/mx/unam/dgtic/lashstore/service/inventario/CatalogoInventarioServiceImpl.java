@@ -4,35 +4,39 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import mx.unam.dgtic.lashstore.domain.inventario.InventarioStockVendible;
 import mx.unam.dgtic.lashstore.domain.inventario.LoteProducto;
+import mx.unam.dgtic.lashstore.domain.inventario.Producto;
 import mx.unam.dgtic.lashstore.dto.inventario.LoteVendibleDto;
 import mx.unam.dgtic.lashstore.dto.inventario.ProductoCatalogoDto;
 import mx.unam.dgtic.lashstore.repository.inventario.InventarioStockVendibleRepository;
 import mx.unam.dgtic.lashstore.repository.inventario.LoteProductoRepository;
+import mx.unam.dgtic.lashstore.repository.inventario.ProductoRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Implementación de lectura del catálogo de inventario vendible.
+ * Implementación de consulta del catálogo de inventario vendible con evaluación reactiva
+ * ({@code Lazy Evaluation}) del semáforo de caducidad (BR-05, RNF-02).
  * <p>Ordena los lotes en memoria según {@code ADR-007} (FEFO para perecederos y FIFO para no
  * perecederos) y calcula el descuento unitario cuando el lote está en alerta {@code URGENCIA}.
  */
 @Service
 @RequiredArgsConstructor
 @Slf4j
-@Transactional(readOnly = true)
+@Transactional
 public class CatalogoInventarioServiceImpl implements CatalogoInventarioService {
 
-    private static final ZoneId ZONA_MEXICO = ZoneId.of("America/Mexico_City");
     private static final String CODIGO_ALERTA_URGENCIA = "URGENCIA";
     private static final BigDecimal CIEN = BigDecimal.valueOf(100);
     private static final BigDecimal CERO_ESCALA_2 = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
@@ -47,22 +51,35 @@ public class CatalogoInventarioServiceImpl implements CatalogoInventarioService 
 
     private final InventarioStockVendibleRepository inventarioStockVendibleRepository;
     private final LoteProductoRepository loteProductoRepository;
+    private final ProductoRepository productoRepository;
+    private final SemaforoCaducidadService semaforoCaducidadService;
+    private final Clock clock;
 
     @Override
     public List<ProductoCatalogoDto> obtenerTodos() {
-        List<InventarioStockVendible> productos = inventarioStockVendibleRepository.findAll();
-        if (productos.isEmpty()) {
-            log.debug("Catálogo de inventario sin productos registrados");
+        List<Producto> activos = productoRepository.findByActivoTrueOrderByIdAsc();
+        if (activos.isEmpty()) {
+            log.debug("Catálogo de inventario sin productos activos registrados");
             return List.of();
         }
 
-        List<Integer> idsProductos = productos.stream()
-                .map(InventarioStockVendible::getIdProducto)
+        List<Integer> idsActivos = activos.stream()
+                .map(Producto::getId)
                 .toList();
+        Set<Integer> conjuntoActivos = new LinkedHashSet<>(idsActivos);
 
-        LocalDate hoy = LocalDate.now(ZONA_MEXICO);
+        semaforoCaducidadService.sincronizarLotesPorProductos(idsActivos);
+
+        List<InventarioStockVendible> productos = inventarioStockVendibleRepository.findAll().stream()
+                .filter(p -> conjuntoActivos.contains(p.getIdProducto()))
+                .toList();
+        if (productos.isEmpty()) {
+            return List.of();
+        }
+
+        LocalDate hoy = LocalDate.now(clock);
         Map<Integer, List<LoteProducto>> lotesPorProducto = loteProductoRepository
-                .buscarLotesVendiblesPorProductos(idsProductos, hoy)
+                .buscarLotesVendiblesPorProductos(idsActivos, hoy)
                 .stream()
                 .collect(Collectors.groupingBy(lote -> lote.getProducto().getId()));
 
@@ -75,9 +92,10 @@ public class CatalogoInventarioServiceImpl implements CatalogoInventarioService 
 
     @Override
     public Optional<ProductoCatalogoDto> buscarPorId(Integer idProducto) {
-        if (idProducto == null) {
+        if (idProducto == null || !productoRepository.existsByIdAndActivoTrue(idProducto)) {
             return Optional.empty();
         }
+        semaforoCaducidadService.sincronizarLotesPorProductos(List.of(idProducto));
         return inventarioStockVendibleRepository.findById(idProducto)
                 .map(this::cargarYConstruirProductoCatalogo);
     }
@@ -87,12 +105,18 @@ public class CatalogoInventarioServiceImpl implements CatalogoInventarioService 
         if (codigoBarras == null || codigoBarras.isBlank()) {
             return Optional.empty();
         }
-        return inventarioStockVendibleRepository.findByCodigoBarras(codigoBarras.trim())
+        Optional<Producto> productoOpt = productoRepository.findByCodigoBarras(codigoBarras.trim());
+        if (productoOpt.isEmpty() || !Boolean.TRUE.equals(productoOpt.get().getActivo())) {
+            return Optional.empty();
+        }
+        Integer idProducto = productoOpt.get().getId();
+        semaforoCaducidadService.sincronizarLotesPorProductos(List.of(idProducto));
+        return inventarioStockVendibleRepository.findById(idProducto)
                 .map(this::cargarYConstruirProductoCatalogo);
     }
 
     private ProductoCatalogoDto cargarYConstruirProductoCatalogo(InventarioStockVendible producto) {
-        LocalDate hoy = LocalDate.now(ZONA_MEXICO);
+        LocalDate hoy = LocalDate.now(clock);
         List<LoteProducto> lotes = loteProductoRepository.buscarLotesVendiblesPorProductos(
                 List.of(producto.getIdProducto()),
                 hoy);
