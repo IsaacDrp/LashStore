@@ -1,0 +1,20 @@
+# Compilación local y configuración no versionada
+target/
+config/
+
+# Control de versiones
+.git
+.gitignore
+.gitattributes
+
+# Logs y documentación
+*.log
+*.md
+
+# Scripts Windows e IDE
+mvnw.cmd
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

@@ -10,6 +10,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
 import mx.unam.dgtic.lashstore.domain.inventario.LoteProducto;
 import mx.unam.dgtic.lashstore.domain.inventario.Producto;
 import org.hibernate.annotations.DynamicInsert;
@@ -24,6 +26,8 @@ import java.math.BigDecimal;
 @Entity
 @Table(name = "detalle_venta")
 @DynamicInsert
+@Getter
+@Setter
 public class DetalleVenta {
 
     @Id
@@ -66,78 +70,6 @@ public class DetalleVenta {
     @JoinColumn(name = "id_lote_producto", nullable = false)
     @NotNull
     private LoteProducto loteProducto;
-
-    public Integer getId() {
-        return id;
-    }
-
-    public void setId(Integer id) {
-        this.id = id;
-    }
-
-    public Integer getCantidad() {
-        return cantidad;
-    }
-
-    public void setCantidad(Integer cantidad) {
-        this.cantidad = cantidad;
-    }
-
-    public BigDecimal getPrecioVentaUnitario() {
-        return precioVentaUnitario;
-    }
-
-    public void setPrecioVentaUnitario(BigDecimal precioVentaUnitario) {
-        this.precioVentaUnitario = precioVentaUnitario;
-    }
-
-    public BigDecimal getDescuentoUnitario() {
-        return descuentoUnitario;
-    }
-
-    public void setDescuentoUnitario(BigDecimal descuentoUnitario) {
-        this.descuentoUnitario = descuentoUnitario;
-    }
-
-    public BigDecimal getCostoCompraUnitario() {
-        return costoCompraUnitario;
-    }
-
-    public void setCostoCompraUnitario(BigDecimal costoCompraUnitario) {
-        this.costoCompraUnitario = costoCompraUnitario;
-    }
-
-    public BigDecimal getSubtotalLinea() {
-        return subtotalLinea;
-    }
-
-    public void setSubtotalLinea(BigDecimal subtotalLinea) {
-        this.subtotalLinea = subtotalLinea;
-    }
-
-    public Venta getVenta() {
-        return venta;
-    }
-
-    public void setVenta(Venta venta) {
-        this.venta = venta;
-    }
-
-    public Producto getProducto() {
-        return producto;
-    }
-
-    public void setProducto(Producto producto) {
-        this.producto = producto;
-    }
-
-    public LoteProducto getLoteProducto() {
-        return loteProducto;
-    }
-
-    public void setLoteProducto(LoteProducto loteProducto) {
-        this.loteProducto = loteProducto;
-    }
 
     @Override
     public boolean equals(Object o) {

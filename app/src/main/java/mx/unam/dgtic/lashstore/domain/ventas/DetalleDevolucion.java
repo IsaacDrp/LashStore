@@ -10,6 +10,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
 import mx.unam.dgtic.lashstore.domain.inventario.LoteProducto;
 import mx.unam.dgtic.lashstore.domain.inventario.Merma;
 import mx.unam.dgtic.lashstore.domain.inventario.Producto;
@@ -25,6 +27,8 @@ import java.math.BigDecimal;
 @Entity
 @Table(name = "detalle_devolucion")
 @DynamicInsert
+@Getter
+@Setter
 public class DetalleDevolucion {
 
     @Id
@@ -67,78 +71,6 @@ public class DetalleDevolucion {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_merma_generada")
     private Merma mermaGenerada;
-
-    public Integer getId() {
-        return id;
-    }
-
-    public void setId(Integer id) {
-        this.id = id;
-    }
-
-    public Integer getCantidadDevuelta() {
-        return cantidadDevuelta;
-    }
-
-    public void setCantidadDevuelta(Integer cantidadDevuelta) {
-        this.cantidadDevuelta = cantidadDevuelta;
-    }
-
-    public BigDecimal getMontoLineaReembolsado() {
-        return montoLineaReembolsado;
-    }
-
-    public void setMontoLineaReembolsado(BigDecimal montoLineaReembolsado) {
-        this.montoLineaReembolsado = montoLineaReembolsado;
-    }
-
-    public Boolean getEsDefectoFabrica() {
-        return esDefectoFabrica;
-    }
-
-    public void setEsDefectoFabrica(Boolean esDefectoFabrica) {
-        this.esDefectoFabrica = esDefectoFabrica;
-    }
-
-    public DevolucionVenta getDevolucionVenta() {
-        return devolucionVenta;
-    }
-
-    public void setDevolucionVenta(DevolucionVenta devolucionVenta) {
-        this.devolucionVenta = devolucionVenta;
-    }
-
-    public DetalleVenta getDetalleVenta() {
-        return detalleVenta;
-    }
-
-    public void setDetalleVenta(DetalleVenta detalleVenta) {
-        this.detalleVenta = detalleVenta;
-    }
-
-    public Producto getProducto() {
-        return producto;
-    }
-
-    public void setProducto(Producto producto) {
-        this.producto = producto;
-    }
-
-    public LoteProducto getLoteProducto() {
-        return loteProducto;
-    }
-
-    public void setLoteProducto(LoteProducto loteProducto) {
-        this.loteProducto = loteProducto;
-    }
-
-    public Merma getMermaGenerada() {
-        return mermaGenerada;
-    }
-
-    public void setMermaGenerada(Merma mermaGenerada) {
-        this.mermaGenerada = mermaGenerada;
-    }
 
     @Override
     public boolean equals(Object o) {

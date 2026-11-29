@@ -1,0 +1,135 @@
+# ═══════════════════════════════════════════════════════════════════
+# Lash Store (LSSPVI) — Manifiesto de DESPLIEGUE (Portainer / bastion)
+# ═══════════════════════════════════════════════════════════════════
+# Este compose NO compila: consume la imagen publicada por el pipeline
+# (.gitea/workflows/ci.yaml) en el registry de Gitea y se despliega como
+# Git-Stack de Portainer en `bastion`, conectado a la red compartida
+# `synectura-net` y al clúster Garage v2 existente.
+#
+# Para desarrollo y evaluación local autónoma usa docker-compose.yml.
+# Variables de entorno esperadas: ver .env.dev.example.
+# ═══════════════════════════════════════════════════════════════════
+
+services:
+
+  # ── Base de Datos (MariaDB 11.8) ─────────────────────────────────
+  lashstore-db:
+    image: mariadb:11.8
+    container_name: lashstore-db-${ENVIRONMENT:-dev}
+    restart: unless-stopped
+    command:
+      - "--default-time-zone=America/Mexico_City"
+      - "--character-set-server=utf8mb4"
+      - "--collation-server=utf8mb4_unicode_ci"
+    environment:
+      TZ: America/Mexico_City
+      MARIADB_DATABASE: ${DB_NAME}
+      MARIADB_USER: ${DB_USER}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - /home/isaacdp/volumes/lashstore-${ENVIRONMENT:-dev}/mariadb:/var/lib/mysql
+      - /home/isaacdp/volumes/lashstore-${ENVIRONMENT:-dev}/initdb:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "${DB_EXTERNAL_PORT:-3347}:3306"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - synectura-net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ── Backend (Spring Boot 4.1.2 / Java 21) ────────────────────────
+  lashstore-back:
+    image: ${REGISTRY:-git.synectura.com/isaacdrp}/lashstore-backend:${IMAGE_TAG:-dev}
+    pull_policy: always
+    container_name: lashstore-back-${ENVIRONMENT:-dev}
+    restart: unless-stopped
+    depends_on:
+      lashstore-db:
+        condition: service_healthy
+    environment:
+      TZ: America/Mexico_City
+      DB_HOST: lashstore-db-${ENVIRONMENT:-dev}
+      DB_PORT: "3306"
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      S3_ENDPOINT: ${GARAGE_INTERNAL_URL:-http://garage:3900}
+      S3_REGION: ${GARAGE_REGION:-us-east-1}
+      S3_BUCKET: ${GARAGE_BUCKET:-lash-store-evidencias}
+      S3_ACCESS_KEY: ${GARAGE_ACCESS_KEY}
+      S3_SECRET_KEY: ${GARAGE_SECRET_KEY}
+      IMGPROXY_BASE_URL: ${IMGPROXY_BASE_URL}
+      IMGPROXY_KEY: ${IMGPROXY_KEY}
+      IMGPROXY_SALT: ${IMGPROXY_SALT}
+    ports:
+      - "${BACKEND_EXTERNAL_PORT:-7483}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - synectura-net
+    deploy:
+      resources:
+        limits:
+          memory: ${BACKEND_MEM_LIMIT:-768M}
+          cpus: "${BACKEND_CPU_LIMIT:-1.0}"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ── imgproxy (conversión WebP y firma HMAC sobre Garage S3) ──────
+  lashstore-imgproxy:
+    image: darthsim/imgproxy:v4.0.14
+    pull_policy: always
+    container_name: lashstore-imgproxy-${ENVIRONMENT:-dev}
+    restart: unless-stopped
+    environment:
+      IMGPROXY_BIND: ":8080"
+      IMGPROXY_USE_S3: "true"
+      IMGPROXY_S3_ENDPOINT: ${GARAGE_INTERNAL_URL:-http://garage:3900}
+      IMGPROXY_S3_REGION: ${GARAGE_REGION:-us-east-1}
+      AWS_ACCESS_KEY_ID: ${GARAGE_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${GARAGE_SECRET_KEY}
+      IMGPROXY_KEY: ${IMGPROXY_KEY}
+      IMGPROXY_SALT: ${IMGPROXY_SALT}
+      IMGPROXY_ALLOWED_SOURCES: s3://${GARAGE_BUCKET:-lash-store-evidencias}/
+      IMGPROXY_USE_ETAG: "true"
+      IMGPROXY_CORS_ORIGINS: "*"
+    ports:
+      - "${IMGPROXY_EXTERNAL_PORT:-8493}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "imgproxy health || wget --no-verbose --tries=1 --spider http://localhost:8080/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - synectura-net
+    deploy:
+      resources:
+        limits:
+          memory: ${IMGPROXY_MEM_LIMIT:-384M}
+          cpus: "${IMGPROXY_CPU_LIMIT:-0.5}"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  synectura-net:
+    external: true

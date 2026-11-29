@@ -11,6 +11,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
 import mx.unam.dgtic.lashstore.domain.inventario.Merma;
 import mx.unam.dgtic.lashstore.domain.seguridad.Usuario;
 import mx.unam.dgtic.lashstore.domain.ventas.DevolucionVenta;
@@ -21,13 +23,15 @@ import org.hibernate.type.SqlTypes;
 import java.time.LocalDateTime;
 
 /**
- * Metadatos de evidencia multimedia en MinIO; origen exclusivo merma XOR devolución (RNF-03, tabla 22/24).
+ * Metadatos de evidencia multimedia en Garage; origen exclusivo merma XOR devolución (RNF-03, tabla 22/24).
  * <p>Mapea la tabla {@code evidencia_archivo} de {@code doc/IADRP_DDL.sql}. Con
  * {@code @DynamicInsert} las columnas nulas se omiten del INSERT para que apliquen los DEFAULT de la BD.
  */
 @Entity
 @Table(name = "evidencia_archivo")
 @DynamicInsert
+@Getter
+@Setter
 public class EvidenciaArchivo {
 
     @Id
@@ -35,7 +39,7 @@ public class EvidenciaArchivo {
     @Column(name = "id_evidencia_archivo")
     private Integer id;
 
-    /** Llave del objeto en el bucket MinIO. */
+    /** Llave del objeto en el bucket Garage. */
     @Column(name = "object_key", nullable = false, length = 255)
     @NotNull
     @Size(max = 255)
@@ -84,102 +88,6 @@ public class EvidenciaArchivo {
     @JoinColumn(name = "id_usuario_carga", nullable = false)
     @NotNull
     private Usuario usuarioCarga;
-
-    public Integer getId() {
-        return id;
-    }
-
-    public void setId(Integer id) {
-        this.id = id;
-    }
-
-    public String getObjectKey() {
-        return objectKey;
-    }
-
-    public void setObjectKey(String objectKey) {
-        this.objectKey = objectKey;
-    }
-
-    public String getUrlImgproxy() {
-        return urlImgproxy;
-    }
-
-    public void setUrlImgproxy(String urlImgproxy) {
-        this.urlImgproxy = urlImgproxy;
-    }
-
-    public String getNombreOriginal() {
-        return nombreOriginal;
-    }
-
-    public void setNombreOriginal(String nombreOriginal) {
-        this.nombreOriginal = nombreOriginal;
-    }
-
-    public String getMimeType() {
-        return mimeType;
-    }
-
-    public void setMimeType(String mimeType) {
-        this.mimeType = mimeType;
-    }
-
-    public Long getTamanoBytes() {
-        return tamanoBytes;
-    }
-
-    public void setTamanoBytes(Long tamanoBytes) {
-        this.tamanoBytes = tamanoBytes;
-    }
-
-    public String getHashSha256() {
-        return hashSha256;
-    }
-
-    public void setHashSha256(String hashSha256) {
-        this.hashSha256 = hashSha256;
-    }
-
-    public String getDescripcion() {
-        return descripcion;
-    }
-
-    public void setDescripcion(String descripcion) {
-        this.descripcion = descripcion;
-    }
-
-    public LocalDateTime getFechaCarga() {
-        return fechaCarga;
-    }
-
-    public void setFechaCarga(LocalDateTime fechaCarga) {
-        this.fechaCarga = fechaCarga;
-    }
-
-    public Merma getMerma() {
-        return merma;
-    }
-
-    public void setMerma(Merma merma) {
-        this.merma = merma;
-    }
-
-    public DevolucionVenta getDevolucionVenta() {
-        return devolucionVenta;
-    }
-
-    public void setDevolucionVenta(DevolucionVenta devolucionVenta) {
-        this.devolucionVenta = devolucionVenta;
-    }
-
-    public Usuario getUsuarioCarga() {
-        return usuarioCarga;
-    }
-
-    public void setUsuarioCarga(Usuario usuarioCarga) {
-        this.usuarioCarga = usuarioCarga;
-    }
 
     @Override
     public boolean equals(Object o) {

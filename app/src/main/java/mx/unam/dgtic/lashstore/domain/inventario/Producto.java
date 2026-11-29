@@ -11,6 +11,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
 import mx.unam.dgtic.lashstore.domain.catalogo.Categoria;
 import mx.unam.dgtic.lashstore.domain.catalogo.Marca;
 import org.hibernate.annotations.DynamicInsert;
@@ -25,6 +27,8 @@ import java.math.BigDecimal;
 @Entity
 @Table(name = "producto")
 @DynamicInsert
+@Getter
+@Setter
 public class Producto {
 
     @Id
@@ -82,118 +86,6 @@ public class Producto {
     @JoinColumn(name = "id_marca", nullable = false)
     @NotNull
     private Marca marca;
-
-    public Integer getId() {
-        return id;
-    }
-
-    public void setId(Integer id) {
-        this.id = id;
-    }
-
-    public String getCodigoBarras() {
-        return codigoBarras;
-    }
-
-    public void setCodigoBarras(String codigoBarras) {
-        this.codigoBarras = codigoBarras;
-    }
-
-    public String getNombre() {
-        return nombre;
-    }
-
-    public void setNombre(String nombre) {
-        this.nombre = nombre;
-    }
-
-    public String getDescripcion() {
-        return descripcion;
-    }
-
-    public void setDescripcion(String descripcion) {
-        this.descripcion = descripcion;
-    }
-
-    public BigDecimal getPrecioCompraUltimo() {
-        return precioCompraUltimo;
-    }
-
-    public void setPrecioCompraUltimo(BigDecimal precioCompraUltimo) {
-        this.precioCompraUltimo = precioCompraUltimo;
-    }
-
-    public BigDecimal getPrecioVentaSugerido() {
-        return precioVentaSugerido;
-    }
-
-    public void setPrecioVentaSugerido(BigDecimal precioVentaSugerido) {
-        this.precioVentaSugerido = precioVentaSugerido;
-    }
-
-    public Integer getStockTotal() {
-        return stockTotal;
-    }
-
-    public void setStockTotal(Integer stockTotal) {
-        this.stockTotal = stockTotal;
-    }
-
-    public Integer getStockMinimo() {
-        return stockMinimo;
-    }
-
-    public void setStockMinimo(Integer stockMinimo) {
-        this.stockMinimo = stockMinimo;
-    }
-
-    public Boolean getEsPerecedero() {
-        return esPerecedero;
-    }
-
-    public void setEsPerecedero(Boolean esPerecedero) {
-        this.esPerecedero = esPerecedero;
-    }
-
-    public Integer getDiasAlertaPreventiva() {
-        return diasAlertaPreventiva;
-    }
-
-    public void setDiasAlertaPreventiva(Integer diasAlertaPreventiva) {
-        this.diasAlertaPreventiva = diasAlertaPreventiva;
-    }
-
-    public Integer getDiasAdvertenciaUrgencia() {
-        return diasAdvertenciaUrgencia;
-    }
-
-    public void setDiasAdvertenciaUrgencia(Integer diasAdvertenciaUrgencia) {
-        this.diasAdvertenciaUrgencia = diasAdvertenciaUrgencia;
-    }
-
-    public Boolean getActivo() {
-        return activo;
-    }
-
-    public void setActivo(Boolean activo) {
-        this.activo = activo;
-    }
-
-    public Categoria getCategoria() {
-        return categoria;
-    }
-
-    public void setCategoria(Categoria categoria) {
-        this.categoria = categoria;
-    }
-
-    public Marca getMarca() {
-        return marca;
-    }
-
-    public void setMarca(Marca marca) {
-        this.marca = marca;
-    }
 
     @Override
     public boolean equals(Object o) {

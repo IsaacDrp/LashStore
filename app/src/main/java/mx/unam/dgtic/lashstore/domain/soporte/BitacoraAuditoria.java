@@ -11,6 +11,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
 import mx.unam.dgtic.lashstore.domain.seguridad.ModuloSistema;
 import mx.unam.dgtic.lashstore.domain.seguridad.Usuario;
 import org.hibernate.annotations.DynamicInsert;
@@ -29,6 +31,8 @@ import java.time.LocalDateTime;
 @Table(name = "bitacora_auditoria")
 @DynamicInsert
 @Immutable
+@Getter
+@Setter
 public class BitacoraAuditoria {
 
     @Id
@@ -79,94 +83,6 @@ public class BitacoraAuditoria {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_usuario_autorizador")
     private Usuario usuarioAutorizador;
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public LocalDateTime getFechaEvento() {
-        return fechaEvento;
-    }
-
-    public void setFechaEvento(LocalDateTime fechaEvento) {
-        this.fechaEvento = fechaEvento;
-    }
-
-    public String getAccion() {
-        return accion;
-    }
-
-    public void setAccion(String accion) {
-        this.accion = accion;
-    }
-
-    public String getEntidadAfectada() {
-        return entidadAfectada;
-    }
-
-    public void setEntidadAfectada(String entidadAfectada) {
-        this.entidadAfectada = entidadAfectada;
-    }
-
-    public String getIdRegistroAfectado() {
-        return idRegistroAfectado;
-    }
-
-    public void setIdRegistroAfectado(String idRegistroAfectado) {
-        this.idRegistroAfectado = idRegistroAfectado;
-    }
-
-    public String getValorAnteriorJson() {
-        return valorAnteriorJson;
-    }
-
-    public void setValorAnteriorJson(String valorAnteriorJson) {
-        this.valorAnteriorJson = valorAnteriorJson;
-    }
-
-    public String getValorNuevoJson() {
-        return valorNuevoJson;
-    }
-
-    public void setValorNuevoJson(String valorNuevoJson) {
-        this.valorNuevoJson = valorNuevoJson;
-    }
-
-    public String getIpOrigen() {
-        return ipOrigen;
-    }
-
-    public void setIpOrigen(String ipOrigen) {
-        this.ipOrigen = ipOrigen;
-    }
-
-    public ModuloSistema getModuloSistema() {
-        return moduloSistema;
-    }
-
-    public void setModuloSistema(ModuloSistema moduloSistema) {
-        this.moduloSistema = moduloSistema;
-    }
-
-    public Usuario getUsuario() {
-        return usuario;
-    }
-
-    public void setUsuario(Usuario usuario) {
-        this.usuario = usuario;
-    }
-
-    public Usuario getUsuarioAutorizador() {
-        return usuarioAutorizador;
-    }
-
-    public void setUsuarioAutorizador(Usuario usuarioAutorizador) {
-        this.usuarioAutorizador = usuarioAutorizador;
-    }
 
     @Override
     public boolean equals(Object o) {

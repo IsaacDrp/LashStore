@@ -11,6 +11,9 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
 import mx.unam.dgtic.lashstore.domain.catalogo.EstadoCaja;
 import mx.unam.dgtic.lashstore.domain.seguridad.Usuario;
 import org.hibernate.annotations.DynamicInsert;
@@ -26,6 +29,8 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "caja_sesion")
 @DynamicInsert
+@Getter
+@Setter
 public class CajaSesion {
 
     @Id
@@ -88,147 +93,8 @@ public class CajaSesion {
 
     /** Columna virtual generada por MariaDB (id_cajero si ABIERTA); solo lectura. */
     @Column(name = "cajero_abierto_uq", insertable = false, updatable = false)
+    @Setter(AccessLevel.NONE)
     private Integer cajeroAbiertoUq;
-
-    public Integer getId() {
-        return id;
-    }
-
-    public void setId(Integer id) {
-        this.id = id;
-    }
-
-    public LocalDateTime getFechaApertura() {
-        return fechaApertura;
-    }
-
-    public void setFechaApertura(LocalDateTime fechaApertura) {
-        this.fechaApertura = fechaApertura;
-    }
-
-    public LocalDateTime getFechaCierre() {
-        return fechaCierre;
-    }
-
-    public void setFechaCierre(LocalDateTime fechaCierre) {
-        this.fechaCierre = fechaCierre;
-    }
-
-    public BigDecimal getMontoInicialEfectivo() {
-        return montoInicialEfectivo;
-    }
-
-    public void setMontoInicialEfectivo(BigDecimal montoInicialEfectivo) {
-        this.montoInicialEfectivo = montoInicialEfectivo;
-    }
-
-    public BigDecimal getMontoFinalEfectivoEsperado() {
-        return montoFinalEfectivoEsperado;
-    }
-
-    public void setMontoFinalEfectivoEsperado(BigDecimal montoFinalEfectivoEsperado) {
-        this.montoFinalEfectivoEsperado = montoFinalEfectivoEsperado;
-    }
-
-    public BigDecimal getMontoFinalEfectivoReal() {
-        return montoFinalEfectivoReal;
-    }
-
-    public void setMontoFinalEfectivoReal(BigDecimal montoFinalEfectivoReal) {
-        this.montoFinalEfectivoReal = montoFinalEfectivoReal;
-    }
-
-    public BigDecimal getDiferenciaEfectivo() {
-        return diferenciaEfectivo;
-    }
-
-    public void setDiferenciaEfectivo(BigDecimal diferenciaEfectivo) {
-        this.diferenciaEfectivo = diferenciaEfectivo;
-    }
-
-    public BigDecimal getTotalVentasEfectivo() {
-        return totalVentasEfectivo;
-    }
-
-    public void setTotalVentasEfectivo(BigDecimal totalVentasEfectivo) {
-        this.totalVentasEfectivo = totalVentasEfectivo;
-    }
-
-    public BigDecimal getTotalVentasTransferencia() {
-        return totalVentasTransferencia;
-    }
-
-    public void setTotalVentasTransferencia(BigDecimal totalVentasTransferencia) {
-        this.totalVentasTransferencia = totalVentasTransferencia;
-    }
-
-    public BigDecimal getTotalVentasTarjeta() {
-        return totalVentasTarjeta;
-    }
-
-    public void setTotalVentasTarjeta(BigDecimal totalVentasTarjeta) {
-        this.totalVentasTarjeta = totalVentasTarjeta;
-    }
-
-    public BigDecimal getTotalReembolsosDevolucion() {
-        return totalReembolsosDevolucion;
-    }
-
-    public void setTotalReembolsosDevolucion(BigDecimal totalReembolsosDevolucion) {
-        this.totalReembolsosDevolucion = totalReembolsosDevolucion;
-    }
-
-    public BigDecimal getTotalIngresosBrutos() {
-        return totalIngresosBrutos;
-    }
-
-    public void setTotalIngresosBrutos(BigDecimal totalIngresosBrutos) {
-        this.totalIngresosBrutos = totalIngresosBrutos;
-    }
-
-    public BigDecimal getTotalGananciaNeta() {
-        return totalGananciaNeta;
-    }
-
-    public void setTotalGananciaNeta(BigDecimal totalGananciaNeta) {
-        this.totalGananciaNeta = totalGananciaNeta;
-    }
-
-    public EstadoCaja getEstadoCaja() {
-        return estadoCaja;
-    }
-
-    public void setEstadoCaja(EstadoCaja estadoCaja) {
-        this.estadoCaja = estadoCaja;
-    }
-
-    public String getNotas() {
-        return notas;
-    }
-
-    public void setNotas(String notas) {
-        this.notas = notas;
-    }
-
-    public Usuario getCajero() {
-        return cajero;
-    }
-
-    public void setCajero(Usuario cajero) {
-        this.cajero = cajero;
-    }
-
-    public Usuario getAdminAuditor() {
-        return adminAuditor;
-    }
-
-    public void setAdminAuditor(Usuario adminAuditor) {
-        this.adminAuditor = adminAuditor;
-    }
-
-    public Integer getCajeroAbiertoUq() {
-        return cajeroAbiertoUq;
-    }
 
     @Override
     public boolean equals(Object o) {

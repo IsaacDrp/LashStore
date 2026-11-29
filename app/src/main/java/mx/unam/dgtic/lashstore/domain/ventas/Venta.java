@@ -11,6 +11,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
 import mx.unam.dgtic.lashstore.domain.catalogo.CanalVenta;
 import mx.unam.dgtic.lashstore.domain.catalogo.EstadoVenta;
 import mx.unam.dgtic.lashstore.domain.catalogo.MetodoPago;
@@ -28,6 +30,8 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "venta")
 @DynamicInsert
+@Getter
+@Setter
 public class Venta {
 
     @Id
@@ -110,182 +114,6 @@ public class Venta {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_caja_sesion")
     private CajaSesion cajaSesion;
-
-    public Integer getId() {
-        return id;
-    }
-
-    public void setId(Integer id) {
-        this.id = id;
-    }
-
-    public String getFolio() {
-        return folio;
-    }
-
-    public void setFolio(String folio) {
-        this.folio = folio;
-    }
-
-    public CanalVenta getCanalVenta() {
-        return canalVenta;
-    }
-
-    public void setCanalVenta(CanalVenta canalVenta) {
-        this.canalVenta = canalVenta;
-    }
-
-    public EstadoVenta getEstadoVenta() {
-        return estadoVenta;
-    }
-
-    public void setEstadoVenta(EstadoVenta estadoVenta) {
-        this.estadoVenta = estadoVenta;
-    }
-
-    public MetodoPago getMetodoPago() {
-        return metodoPago;
-    }
-
-    public void setMetodoPago(MetodoPago metodoPago) {
-        this.metodoPago = metodoPago;
-    }
-
-    public String getClienteReferencia() {
-        return clienteReferencia;
-    }
-
-    public void setClienteReferencia(String clienteReferencia) {
-        this.clienteReferencia = clienteReferencia;
-    }
-
-    public String getReferenciaPago() {
-        return referenciaPago;
-    }
-
-    public void setReferenciaPago(String referenciaPago) {
-        this.referenciaPago = referenciaPago;
-    }
-
-    public BigDecimal getSubtotal() {
-        return subtotal;
-    }
-
-    public void setSubtotal(BigDecimal subtotal) {
-        this.subtotal = subtotal;
-    }
-
-    public BigDecimal getImpuesto() {
-        return impuesto;
-    }
-
-    public void setImpuesto(BigDecimal impuesto) {
-        this.impuesto = impuesto;
-    }
-
-    public BigDecimal getDescuento() {
-        return descuento;
-    }
-
-    public void setDescuento(BigDecimal descuento) {
-        this.descuento = descuento;
-    }
-
-    public BigDecimal getTotal() {
-        return total;
-    }
-
-    public void setTotal(BigDecimal total) {
-        this.total = total;
-    }
-
-    public BigDecimal getMontoRecibido() {
-        return montoRecibido;
-    }
-
-    public void setMontoRecibido(BigDecimal montoRecibido) {
-        this.montoRecibido = montoRecibido;
-    }
-
-    public BigDecimal getCambioDevuelto() {
-        return cambioDevuelto;
-    }
-
-    public void setCambioDevuelto(BigDecimal cambioDevuelto) {
-        this.cambioDevuelto = cambioDevuelto;
-    }
-
-    public LocalDateTime getFechaCreacion() {
-        return fechaCreacion;
-    }
-
-    public void setFechaCreacion(LocalDateTime fechaCreacion) {
-        this.fechaCreacion = fechaCreacion;
-    }
-
-    public LocalDateTime getFechaExpiracionCarrito() {
-        return fechaExpiracionCarrito;
-    }
-
-    public void setFechaExpiracionCarrito(LocalDateTime fechaExpiracionCarrito) {
-        this.fechaExpiracionCarrito = fechaExpiracionCarrito;
-    }
-
-    public LocalDateTime getFechaPago() {
-        return fechaPago;
-    }
-
-    public void setFechaPago(LocalDateTime fechaPago) {
-        this.fechaPago = fechaPago;
-    }
-
-    public LocalDateTime getFechaCancelacion() {
-        return fechaCancelacion;
-    }
-
-    public void setFechaCancelacion(LocalDateTime fechaCancelacion) {
-        this.fechaCancelacion = fechaCancelacion;
-    }
-
-    public String getMotivoCancelacion() {
-        return motivoCancelacion;
-    }
-
-    public void setMotivoCancelacion(String motivoCancelacion) {
-        this.motivoCancelacion = motivoCancelacion;
-    }
-
-    public Usuario getAsesor() {
-        return asesor;
-    }
-
-    public void setAsesor(Usuario asesor) {
-        this.asesor = asesor;
-    }
-
-    public Usuario getCajero() {
-        return cajero;
-    }
-
-    public void setCajero(Usuario cajero) {
-        this.cajero = cajero;
-    }
-
-    public Usuario getUsuarioAutorizaCancelacion() {
-        return usuarioAutorizaCancelacion;
-    }
-
-    public void setUsuarioAutorizaCancelacion(Usuario usuarioAutorizaCancelacion) {
-        this.usuarioAutorizaCancelacion = usuarioAutorizaCancelacion;
-    }
-
-    public CajaSesion getCajaSesion() {
-        return cajaSesion;
-    }
-
-    public void setCajaSesion(CajaSesion cajaSesion) {
-        this.cajaSesion = cajaSesion;
-    }
 
     @Override
     public boolean equals(Object o) {

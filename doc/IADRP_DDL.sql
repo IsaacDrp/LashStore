@@ -1097,7 +1097,7 @@ INSERT INTO modulo_sistema (id_modulo_sistema, codigo, nombre, ruta_vista, descr
 (2, 'INVENTARIO', 'Inventario, Lotes y Caducidades', '/inventario/configuracion', 'Umbrales globales por defecto del semáforo de caducidad y descuento sugerido de urgencia'),
 (3, 'PREVENTA_CARRITO', 'Atención Omnicanal y Carrito', '/preventa/configuracion', 'Tiempos de expiración de carritos en mostrador físico y redes sociales'),
 (4, 'CAJA_POS', 'Punto de Venta y Corte de Caja', '/pos/configuracion', 'Reglas de arqueo ciego y tolerancia de descuadre en efectivo'),
-(5, 'MERMAS', 'Control de Mermas y SLA Fotográfico', '/mermas/configuracion', 'Mínimo de evidencias en MinIO y hora límite diaria de cierre de merma'),
+(5, 'MERMAS', 'Control de Mermas y SLA Fotográfico', '/mermas/configuracion', 'Mínimo de evidencias en Garage y hora límite diaria de cierre de merma'),
 (6, 'DEVOLUCIONES', 'Garantías y Devoluciones', '/devoluciones/configuracion', 'Ventana móvil de días para devoluciones post-día por defecto de fábrica y mínimo de fotos');
 
 -- 8.5 Catálogo de Categorías
@@ -1154,8 +1154,8 @@ INSERT INTO motivo_merma (id_motivo_merma, codigo, nombre, descripcion) VALUES
 
 -- 8.13 Catálogo: Estado de Merma (3 estados —)
 INSERT INTO estado_merma (id_estado_merma, codigo, nombre, descripcion) VALUES
-(1, 'PENDIENTE_EVIDENCIA', 'Pendiente de Evidencia (Diferida)', 'Stock descontado; pendiente de subir evidencia a MinIO antes de las 21:00 hrs'),
-(2, 'COMPLETADA', 'Evidencia y Reporte Completado', 'Cumplió con fotografías o Acta firmada en MinIO (en tiempo o por regularización auditada)'),
+(1, 'PENDIENTE_EVIDENCIA', 'Pendiente de Evidencia (Diferida)', 'Stock descontado; pendiente de subir evidencia a Garage antes de las 21:00 hrs'),
+(2, 'COMPLETADA', 'Evidencia y Reporte Completado', 'Cumplió con fotografías o Acta firmada en Garage (en tiempo o por regularización auditada)'),
 (3, 'INCUMPLIDA', 'SLA Diario Incumplido (Alerta Admin)', 'Expiró el plazo diario sin evidencia completa; requiere regularización con firma de Admin');
 
 -- 8.14 Catálogo de Productos
@@ -1199,11 +1199,11 @@ INSERT INTO detalle_venta (id_detalle_venta, cantidad, precio_venta_unitario, de
 (2, 1, 280.00, 0.00, 120.00, 280.00, 1, 2, 3),
 (3, 1, 350.00, 52.50, 150.00, 297.50, 2, 1, 2);
 
--- 8.19 Ejemplo de Merma Documentada con Evidencia en MinIO + imgproxy
+-- 8.19 Ejemplo de Merma Documentada con Evidencia en Garage + imgproxy
 INSERT INTO merma (id_merma, cantidad, costo_unitario_historico, monto_total_perdida, observaciones, fecha_registro, fecha_limite_evidencia, fecha_completado, id_motivo_merma, id_estado_merma, id_producto, id_lote_producto, id_usuario, id_usuario_autoriza_merma) VALUES
 (1, 1, 120.00, 120.00, 'Frasco de serum con gotero fracturado al desempacar caja en almacén.', CONCAT(CURRENT_DATE, ' 08:30:00'), CONCAT(CURRENT_DATE, ' 21:00:00'), CONCAT(CURRENT_DATE, ' 08:42:00'), 2, 2, 2, 3, 2, NULL);
 
--- 8.20 Evidencia Fotográfica en MinIO + imgproxy asociada a la Merma
+-- 8.20 Evidencia Fotográfica en Garage + imgproxy asociada a la Merma
 -- NOTA EXPLÍCITA: Este registro constituye un DATO SINTÉTICO DE PRUEBA (el archivo binario físico no está
 -- incluido en el repositorio Git). El hash SHA-256 corresponde a un payload sintético WebP de 245,890 bytes
 INSERT INTO evidencia_archivo (id_evidencia_archivo, object_key, url_imgproxy, nombre_original, mime_type, tamano_bytes, hash_sha256, descripcion, id_merma, id_devolucion_venta, id_usuario_carga) VALUES
@@ -1224,10 +1224,10 @@ INSERT INTO configuracion_sistema (id_configuracion, clave, valor, tipo_dato, ra
 (10, 'MINUTOS_EXPIRACION_CARRITO_REDES', '120', 'INT', '15..1440', '120', TRUE, 'Minutos antes de expirar un carrito PENDIENTE originado en WHATSAPP, MESSENGER o FACEBOOK (BR-03)', 3, 1),
 (11, 'ARQUEO_CIEGO_ACTIVO', 'TRUE', 'BOOLEAN', 'TRUE,FALSE', 'TRUE', TRUE, 'Oculta al cajero el monto esperado en efectivo durante el cierre de caja (BR-14)', 4, 1),
 (12, 'TOLERANCIA_DESCUADRE_CAJA_MXN', '0.00', 'DECIMAL', '0.00..100.00', '0.00', TRUE, 'Umbral máximo de diferencia tolerada en arqueo ciego antes de exigir nota y disparar alerta (KPI-03, BR-14)', 4, 1),
-(13, 'MINIMO_FOTOS_EVIDENCIA_MERMA', '1', 'INT', '1..5', '1', TRUE, 'Cantidad mínima de archivos de evidencia requeridos en MinIO para completar una merma (BR-11)', 5, 1),
+(13, 'MINIMO_FOTOS_EVIDENCIA_MERMA', '1', 'INT', '1..5', '1', TRUE, 'Cantidad mínima de archivos de evidencia requeridos en Garage para completar una merma (BR-11)', 5, 1),
 (14, 'HORA_LIMITE_EVIDENCIA_MERMA', '21:00', 'TIME', '00:00..23:59', '21:00', TRUE, 'Hora límite diaria (America/Mexico_City) para subir evidencia antes de pasar a INCUMPLIDA (BR-11)', 5, 1),
 (15, 'DIAS_MAX_DEVOLUCION', '15', 'INT', '1..90', '15', TRUE, 'Ventana móvil máxima en días naturales desde venta.fecha_pago para devoluciones post-día por defecto de fábrica (BR-12, ADR-001)', 6, 1),
-(16, 'MINIMO_FOTOS_EVIDENCIA_DEVOLUCION', '2', 'INT', '1..5', '2', TRUE, 'Cantidad mínima de fotos en MinIO requeridas para procesar devolución post-día por garantía (BR-12)', 6, 1);
+(16, 'MINIMO_FOTOS_EVIDENCIA_DEVOLUCION', '2', 'INT', '1..5', '2', TRUE, 'Cantidad mínima de fotos en Garage requeridas para procesar devolución post-día por garantía (BR-12)', 6, 1);
 
 -- 8.22 Registro Inicial en Bitácora Inmutable de Auditoría
 INSERT INTO bitacora_auditoria (accion, entidad_afectada, id_registro_afectado, valor_anterior_json, valor_nuevo_json, ip_origen, id_modulo_sistema, id_usuario, id_usuario_autorizador) VALUES

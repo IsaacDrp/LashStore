@@ -11,6 +11,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
 import mx.unam.dgtic.lashstore.domain.catalogo.EstadoMerma;
 import mx.unam.dgtic.lashstore.domain.catalogo.MotivoMerma;
 import mx.unam.dgtic.lashstore.domain.seguridad.Usuario;
@@ -27,6 +29,8 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "merma")
 @DynamicInsert
+@Getter
+@Setter
 public class Merma {
 
     @Id
@@ -91,126 +95,6 @@ public class Merma {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_usuario_autoriza_merma")
     private Usuario usuarioAutorizaMerma;
-
-    public Integer getId() {
-        return id;
-    }
-
-    public void setId(Integer id) {
-        this.id = id;
-    }
-
-    public Integer getCantidad() {
-        return cantidad;
-    }
-
-    public void setCantidad(Integer cantidad) {
-        this.cantidad = cantidad;
-    }
-
-    public BigDecimal getCostoUnitarioHistorico() {
-        return costoUnitarioHistorico;
-    }
-
-    public void setCostoUnitarioHistorico(BigDecimal costoUnitarioHistorico) {
-        this.costoUnitarioHistorico = costoUnitarioHistorico;
-    }
-
-    public BigDecimal getMontoTotalPerdida() {
-        return montoTotalPerdida;
-    }
-
-    public void setMontoTotalPerdida(BigDecimal montoTotalPerdida) {
-        this.montoTotalPerdida = montoTotalPerdida;
-    }
-
-    public String getObservaciones() {
-        return observaciones;
-    }
-
-    public void setObservaciones(String observaciones) {
-        this.observaciones = observaciones;
-    }
-
-    public LocalDateTime getFechaRegistro() {
-        return fechaRegistro;
-    }
-
-    public void setFechaRegistro(LocalDateTime fechaRegistro) {
-        this.fechaRegistro = fechaRegistro;
-    }
-
-    public LocalDateTime getFechaLimiteEvidencia() {
-        return fechaLimiteEvidencia;
-    }
-
-    public void setFechaLimiteEvidencia(LocalDateTime fechaLimiteEvidencia) {
-        this.fechaLimiteEvidencia = fechaLimiteEvidencia;
-    }
-
-    public LocalDateTime getFechaCompletado() {
-        return fechaCompletado;
-    }
-
-    public void setFechaCompletado(LocalDateTime fechaCompletado) {
-        this.fechaCompletado = fechaCompletado;
-    }
-
-    public Boolean getAlertaAdminEnviada() {
-        return alertaAdminEnviada;
-    }
-
-    public void setAlertaAdminEnviada(Boolean alertaAdminEnviada) {
-        this.alertaAdminEnviada = alertaAdminEnviada;
-    }
-
-    public MotivoMerma getMotivoMerma() {
-        return motivoMerma;
-    }
-
-    public void setMotivoMerma(MotivoMerma motivoMerma) {
-        this.motivoMerma = motivoMerma;
-    }
-
-    public EstadoMerma getEstadoMerma() {
-        return estadoMerma;
-    }
-
-    public void setEstadoMerma(EstadoMerma estadoMerma) {
-        this.estadoMerma = estadoMerma;
-    }
-
-    public Producto getProducto() {
-        return producto;
-    }
-
-    public void setProducto(Producto producto) {
-        this.producto = producto;
-    }
-
-    public LoteProducto getLoteProducto() {
-        return loteProducto;
-    }
-
-    public void setLoteProducto(LoteProducto loteProducto) {
-        this.loteProducto = loteProducto;
-    }
-
-    public Usuario getUsuario() {
-        return usuario;
-    }
-
-    public void setUsuario(Usuario usuario) {
-        this.usuario = usuario;
-    }
-
-    public Usuario getUsuarioAutorizaMerma() {
-        return usuarioAutorizaMerma;
-    }
-
-    public void setUsuarioAutorizaMerma(Usuario usuarioAutorizaMerma) {
-        this.usuarioAutorizaMerma = usuarioAutorizaMerma;
-    }
 
     @Override
     public boolean equals(Object o) {

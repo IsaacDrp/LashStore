@@ -1,17 +1,17 @@
 # Guía de estilo — Lash Store
 
-Convenciones tomadas de la práctica del Módulo 7 (Spring MVC con Thymeleaf) y de la capa de
-persistencia actual de `app/`. Hay que seguirlas al construir servicios, controladores y vistas.
+Convenciones de diseño para la capa de persistencia actual de `app/` y la exposición mediante una
+**API REST con DTOs** en Spring Web MVC. Hay que seguirlas al construir servicios, controladores REST y DTOs.
 
 ## Nombres
 
-- Dominio en español: entidades, campos, métodos de servicio y textos. Los tipos van sin acentos
-  (`Categoria`) y los textos visibles con acentos (`"Catálogo de Categorías"`).
+- Dominio en español: entidades, DTOs, campos, métodos de servicio y mensajes de validación. Los tipos van sin acentos
+  (`Categoria`, `MarcaDto`) y los mensajes visibles con acentos (`"El nombre de la marca es obligatorio"`).
 - Spring Data conserva su vocabulario en inglés: `findByActivoTrue()`, `findByNombre(...)`.
 - Métodos de servicio con verbos de negocio: `obtenerTodas`, `obtenerActivas`, `buscarPorId`,
-  `guardar`.
+  `guardar`, `actualizar`, `eliminar`.
 - Servicios como interfaz `XService` más implementación `XServiceImpl`.
-- En el modelo de la vista, singular para el formulario y plural para la lista: `"marca"` / `"marcas"`.
+- Recursos REST en plural y minúsculas bajo el prefijo `/api`: `/api/marcas`, `/api/categorias`, `/api/productos`.
 
 ## Servicios
 
@@ -24,82 +24,75 @@ public class MarcaServiceImpl implements MarcaService {
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<Marca> buscarPorId(Integer id) {
-        return marcaRepository.findById(id);
+    public Optional<MarcaDto> buscarPorId(Integer id) {
+        return marcaRepository.findById(id).map(this::aDto);
     }
 
     @Override
     @Transactional
-    public Marca guardar(Marca marca) {
-        return marcaRepository.save(marca);
+    public MarcaDto guardar(MarcaDto dto) {
+        Marca entidad = aEntidad(dto);
+        return aDto(marcaRepository.save(entidad));
     }
 }
 ```
 
-- Dependencias inyectadas por constructor con campos `final`, nunca `@Autowired` en el campo.
+- Dependencias inyectadas por constructor con campos `final` y `@RequiredArgsConstructor` de Lombok (y `@Slf4j` para logging), nunca `@Autowired` en el campo.
 - `@Transactional(readOnly = true)` en lecturas y `@Transactional` en escrituras.
-- Si un registro puede no existir, se devuelve `Optional`.
+- La capa de servicio o mapeo traduce entre entidades JPA y DTOs para no exponer directamente las entidades del dominio en la API.
+- Si un registro puede no existir en consultas puntuales, se devuelve `Optional` o se lanza una excepción de recurso no encontrado traducida a `404 Not Found`.
 
-## Controladores
-
-Patrón Post/Redirect/Get:
+## Controladores REST
 
 ```java
-@Controller
-@RequestMapping("/marcas")
+@RestController
+@RequestMapping("/api/marcas")
 @RequiredArgsConstructor
-public class MarcaController {
+public class MarcaRestController {
 
     private final MarcaService marcaService;
 
     @GetMapping
-    public String listar(Model model) {
-        if (!model.containsAttribute("marca")) {
-            model.addAttribute("marca", new MarcaForm());
-        }
-        return prepararVista(model);
+    public ResponseEntity<List<MarcaDto>> listar() {
+        return ResponseEntity.ok(marcaService.obtenerTodas());
     }
 
-    @PostMapping("/guardar")
-    public String guardar(@Valid @ModelAttribute("marca") MarcaForm marca,
-                          BindingResult bindingResult,
-                          Model model,
-                          RedirectAttributes redirectAttributes) {
-        if (bindingResult.hasErrors()) {
-            return prepararVista(model);
-        }
-        try {
-            marcaService.guardar(marca);
-            redirectAttributes.addFlashAttribute("success", "Marca '" + marca.getNombre() + "' guardada.");
-            return "redirect:/marcas";
-        } catch (DataIntegrityViolationException ex) {
-            model.addAttribute("error", "Ya existe una marca con el nombre '" + marca.getNombre() + "'.");
-            return prepararVista(model);
-        }
+    @GetMapping("/{id}")
+    public ResponseEntity<MarcaDto> obtenerPorId(@PathVariable Integer id) {
+        return marcaService.buscarPorId(id)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    private String prepararVista(Model model) {
-        model.addAttribute("marcas", marcaService.obtenerTodas());
-        model.addAttribute("activePage", "marcas");
-        model.addAttribute("titulo", "Marcas - Lash Store");
-        return "marcas/marcas";
+    @PostMapping
+    public ResponseEntity<MarcaDto> crear(@Valid @RequestBody MarcaDto marcaDto) {
+        MarcaDto creada = marcaService.guardar(marcaDto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(creada);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<MarcaDto> actualizar(@PathVariable Integer id,
+                                               @Valid @RequestBody MarcaDto marcaDto) {
+        return ResponseEntity.ok(marcaService.actualizar(id, marcaDto));
     }
 }
 ```
 
-- Rutas con `/` inicial: `@RequestMapping("/recurso")`, `@GetMapping` para listar y
-  `@PostMapping("/guardar")` para guardar.
-- Si la validación falla, se vuelve a la misma vista con el formulario lleno. Si se guarda bien, se
-  redirige con un mensaje flash.
-- Las violaciones de unicidad (`DataIntegrityViolationException`) se muestran como un mensaje amable,
-  no como una página de error.
-- Claves de alerta fijas: `success`, `error`, `warning`, `info`.
-- Cada vista recibe `activePage` (resalta el menú) y `titulo` (`<title>`), preparados en un solo
-  método privado.
+- Se utiliza `@RestController` con rutas base en plural (`@RequestMapping("/api/recurso")`), consumiendo y produciendo `application/json`.
+- Verbos y códigos de estado HTTP semánticos con `ResponseEntity`:
+  - `GET /api/recurso` y `GET /api/recurso/{id}` → `200 OK` (o `404 Not Found` si no existe).
+  - `POST /api/recurso` → `201 Created` con el DTO creado en el cuerpo.
+  - `PUT /api/recurso/{id}` / `PATCH /api/recurso/{id}` → `200 OK`.
+  - `DELETE /api/recurso/{id}` (baja lógica `activo = false`) → `204 No Content`.
+- Manejo centralizado de errores con `@RestControllerAdvice`:
+  - Errores de validación (`MethodArgumentNotValidException`) devuelven `400 Bad Request` con el detalle de campos y mensajes en español.
+  - Violaciones de unicidad o integridad (`DataIntegrityViolationException`) devuelven `409 Conflict` con un mensaje claro de negocio.
+  - Recursos inexistentes devuelven `404 Not Found`.
 
-## Validación
+## DTOs y Validación
 
-- Las reglas de formulario van en DTOs (`MarcaForm`) con mensajes en español:
+- La API nunca recibe ni devuelve entidades JPA directamente; toda entrada y salida usa DTOs implementados como **`record` de Java 21** (`MarcaDto`, o separados en `MarcaRequestDto` / `MarcaResponseDto` cuando la operación lo requiera), sin Lombok.
+- Las reglas de validación de entrada van en los DTOs con anotaciones de `Jakarta Bean Validation` y mensajes en español:
   `@NotBlank(message = "El nombre de la marca es obligatorio")`.
 - Los límites coinciden con el DDL: si la columna es `VARCHAR(50)`, la regla es `@Size(max = 50)`.
 - Para campos opcionales con formato, la regex también acepta vacío: `^$|^[0-9+\-\s()]{7,20}$`.
@@ -112,24 +105,11 @@ public class MarcaController {
 - Tipos envoltorio (`Integer`, `Boolean`) en lugar de primitivos.
 - Valores por defecto en Java con `@DynamicInsert`, para que apliquen los `DEFAULT` de la BD.
 - Borrado lógico con `activo`.
-- Getters y setters escritos a mano, `equals` por id y `toString` mínimo. No se usa `@Data` en
-  entidades.
+- Lombok selectivo: `@Getter` y `@Setter` en entidades mutables (con `@Setter(AccessLevel.NONE)` en columnas generadas o de solo lectura, y solo `@Getter` + `@NoArgsConstructor(access = AccessLevel.PROTECTED)` en vistas `@Immutable`). `equals` por `id`, `hashCode` constante por clase y `toString` mínimo se escriben a mano. **Prohibido** usar `@Data`, `@EqualsAndHashCode`, `@ToString` sin filtro o `@Builder` en entidades.
 - Javadoc de clase que referencia la tabla y el ADR correspondiente.
-
-## Vistas Thymeleaf
-
-- Una plantilla `plantillas/plantilla.html` con los fragmentos `head`, `header` (navbar y alertas),
-  `footer` y `paginaScripts`, que se insertan con `th:replace="~{plantillas/plantilla :: header}"`.
-- Bootstrap 5 con sus utilidades. Se evita el CSS propio salvo que haga falta.
-- Formularios con `label for`, `th:field`, `is-invalid` más `invalid-feedback` en cada campo y
-  `form-text` con la regla de negocio.
-- Las plantillas llevan texto de ejemplo (`<td th:text="${m.id}">1</td>`) para que el HTML se vea bien
-  abierto como archivo estático.
-- Estados vacíos explícitos: una fila "No hay registros" y `—` en los campos opcionales vacíos.
-- Las alertas se cierran solas a los 4 s con JS vanilla.
 
 ## Configuración y pruebas
 
 - `ddl-auto: validate`: el DDL de `doc/` es la fuente de verdad.
 - Las credenciales salen de variables de entorno y nunca se escriben en `application.yml`.
-- Pruebas de integración contra MariaDB real, con `@DisplayName` en español.
+- Pruebas de integración contra MariaDB real y pruebas de endpoints REST (`MockMvc` / `WebTestClient`), con `@DisplayName` en español.

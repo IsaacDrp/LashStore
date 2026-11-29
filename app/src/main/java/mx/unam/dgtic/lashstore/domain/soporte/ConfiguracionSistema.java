@@ -11,6 +11,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
 import mx.unam.dgtic.lashstore.domain.seguridad.ModuloSistema;
 import mx.unam.dgtic.lashstore.domain.seguridad.Usuario;
 import org.hibernate.annotations.DynamicInsert;
@@ -26,6 +28,8 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "configuracion_sistema")
 @DynamicInsert
+@Getter
+@Setter
 public class ConfiguracionSistema {
 
     @Id
@@ -73,94 +77,6 @@ public class ConfiguracionSistema {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_usuario_modifico")
     private Usuario usuarioModifico;
-
-    public Integer getId() {
-        return id;
-    }
-
-    public void setId(Integer id) {
-        this.id = id;
-    }
-
-    public String getClave() {
-        return clave;
-    }
-
-    public void setClave(String clave) {
-        this.clave = clave;
-    }
-
-    public String getValor() {
-        return valor;
-    }
-
-    public void setValor(String valor) {
-        this.valor = valor;
-    }
-
-    public String getTipoDato() {
-        return tipoDato;
-    }
-
-    public void setTipoDato(String tipoDato) {
-        this.tipoDato = tipoDato;
-    }
-
-    public String getRangoValido() {
-        return rangoValido;
-    }
-
-    public void setRangoValido(String rangoValido) {
-        this.rangoValido = rangoValido;
-    }
-
-    public String getValorDefecto() {
-        return valorDefecto;
-    }
-
-    public void setValorDefecto(String valorDefecto) {
-        this.valorDefecto = valorDefecto;
-    }
-
-    public Boolean getEditableEnVista() {
-        return editableEnVista;
-    }
-
-    public void setEditableEnVista(Boolean editableEnVista) {
-        this.editableEnVista = editableEnVista;
-    }
-
-    public String getDescripcion() {
-        return descripcion;
-    }
-
-    public void setDescripcion(String descripcion) {
-        this.descripcion = descripcion;
-    }
-
-    public LocalDateTime getFechaActualizacion() {
-        return fechaActualizacion;
-    }
-
-    public void setFechaActualizacion(LocalDateTime fechaActualizacion) {
-        this.fechaActualizacion = fechaActualizacion;
-    }
-
-    public ModuloSistema getModuloSistema() {
-        return moduloSistema;
-    }
-
-    public void setModuloSistema(ModuloSistema moduloSistema) {
-        this.moduloSistema = moduloSistema;
-    }
-
-    public Usuario getUsuarioModifico() {
-        return usuarioModifico;
-    }
-
-    public void setUsuarioModifico(Usuario usuarioModifico) {
-        this.usuarioModifico = usuarioModifico;
-    }
 
     @Override
     public boolean equals(Object o) {

@@ -11,6 +11,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
 import mx.unam.dgtic.lashstore.domain.catalogo.MetodoPago;
 import mx.unam.dgtic.lashstore.domain.seguridad.Usuario;
 import org.hibernate.annotations.DynamicInsert;
@@ -26,6 +28,8 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "devolucion_venta")
 @DynamicInsert
+@Getter
+@Setter
 public class DevolucionVenta {
 
     @Id
@@ -90,118 +94,6 @@ public class DevolucionVenta {
     @JoinColumn(name = "id_usuario_autoriza", nullable = false)
     @NotNull
     private Usuario usuarioAutoriza;
-
-    public Integer getId() {
-        return id;
-    }
-
-    public void setId(Integer id) {
-        this.id = id;
-    }
-
-    public String getFolioDevolucion() {
-        return folioDevolucion;
-    }
-
-    public void setFolioDevolucion(String folioDevolucion) {
-        this.folioDevolucion = folioDevolucion;
-    }
-
-    public LocalDateTime getFechaDevolucion() {
-        return fechaDevolucion;
-    }
-
-    public void setFechaDevolucion(LocalDateTime fechaDevolucion) {
-        this.fechaDevolucion = fechaDevolucion;
-    }
-
-    public Integer getAnioMesOperacion() {
-        return anioMesOperacion;
-    }
-
-    public void setAnioMesOperacion(Integer anioMesOperacion) {
-        this.anioMesOperacion = anioMesOperacion;
-    }
-
-    public Integer getDiasTranscurridosCompra() {
-        return diasTranscurridosCompra;
-    }
-
-    public void setDiasTranscurridosCompra(Integer diasTranscurridosCompra) {
-        this.diasTranscurridosCompra = diasTranscurridosCompra;
-    }
-
-    public BigDecimal getMontoReembolsado() {
-        return montoReembolsado;
-    }
-
-    public void setMontoReembolsado(BigDecimal montoReembolsado) {
-        this.montoReembolsado = montoReembolsado;
-    }
-
-    public String getReferenciaReembolso() {
-        return referenciaReembolso;
-    }
-
-    public void setReferenciaReembolso(String referenciaReembolso) {
-        this.referenciaReembolso = referenciaReembolso;
-    }
-
-    public String getMotivo() {
-        return motivo;
-    }
-
-    public void setMotivo(String motivo) {
-        this.motivo = motivo;
-    }
-
-    public String getObservaciones() {
-        return observaciones;
-    }
-
-    public void setObservaciones(String observaciones) {
-        this.observaciones = observaciones;
-    }
-
-    public Venta getVenta() {
-        return venta;
-    }
-
-    public void setVenta(Venta venta) {
-        this.venta = venta;
-    }
-
-    public CajaSesion getCajaSesionAfectada() {
-        return cajaSesionAfectada;
-    }
-
-    public void setCajaSesionAfectada(CajaSesion cajaSesionAfectada) {
-        this.cajaSesionAfectada = cajaSesionAfectada;
-    }
-
-    public MetodoPago getMetodoReembolso() {
-        return metodoReembolso;
-    }
-
-    public void setMetodoReembolso(MetodoPago metodoReembolso) {
-        this.metodoReembolso = metodoReembolso;
-    }
-
-    public Usuario getUsuarioProcesa() {
-        return usuarioProcesa;
-    }
-
-    public void setUsuarioProcesa(Usuario usuarioProcesa) {
-        this.usuarioProcesa = usuarioProcesa;
-    }
-
-    public Usuario getUsuarioAutoriza() {
-        return usuarioAutoriza;
-    }
-
-    public void setUsuarioAutoriza(Usuario usuarioAutoriza) {
-        this.usuarioAutoriza = usuarioAutoriza;
-    }
 
     @Override
     public boolean equals(Object o) {

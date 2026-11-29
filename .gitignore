@@ -2,10 +2,21 @@
 target/
 .mvn/wrapper/maven-wrapper.jar
 
+# Variables de entorno y secretos locales
+.env
+.env.*
+!.env.example
+!.env.dev.example
+
 # IDE
 .idea/
 *.iml
 .vscode/
+
+# Sistema operativo y logs
+.DS_Store
+Thumbs.db
+*.log
 
 # Credenciales locales (Spring Boot lee ./config/application.properties)
 config/

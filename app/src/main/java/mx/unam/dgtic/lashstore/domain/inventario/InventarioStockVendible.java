@@ -4,6 +4,9 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Immutable;
 
 import java.math.BigDecimal;
@@ -15,6 +18,8 @@ import java.math.BigDecimal;
 @Entity
 @Immutable
 @Table(name = "v_inventario_stock_vendible")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class InventarioStockVendible {
 
     @Id
@@ -39,6 +44,7 @@ public class InventarioStockVendible {
     @Column(name = "stock_fisico_total")
     private Integer stockFisicoTotal;
 
+    /** Suma de existencias vendibles (MariaDB tipa {@code SUM(INT)} como DECIMAL). */
     @Column(name = "stock_vendible")
     private BigDecimal stockVendible;
 
@@ -48,56 +54,12 @@ public class InventarioStockVendible {
     @Column(name = "alerta_stock_vendible_bajo")
     private Boolean alertaStockVendibleBajo;
 
-    protected InventarioStockVendible() {
-    }
-
-    public Integer getIdProducto() {
-        return idProducto;
-    }
-
-    public String getCodigoBarras() {
-        return codigoBarras;
-    }
-
-    public String getNombre() {
-        return nombre;
-    }
-
-    public Boolean getEsPerecedero() {
-        return esPerecedero;
-    }
-
-    public BigDecimal getPrecioVentaSugerido() {
-        return precioVentaSugerido;
-    }
-
-    public Integer getStockMinimo() {
-        return stockMinimo;
-    }
-
-    public Integer getStockFisicoTotal() {
-        return stockFisicoTotal;
-    }
-
-    /** Suma de existencias vendibles (MariaDB tipa {@code SUM(INT)} como DECIMAL). */
-    public BigDecimal getStockVendible() {
-        return stockVendible;
-    }
-
-    public BigDecimal getStockBloqueadoRetiro() {
-        return stockBloqueadoRetiro;
-    }
-
-    public Boolean getAlertaStockVendibleBajo() {
-        return alertaStockVendibleBajo;
-    }
-
     @Override
     public boolean equals(Object o) {
         if (this == o) {
             return true;
         }
-        return o instanceof InventarioStockVendible other && idProducto != null && idProducto.equals(other.idProducto);
+        return o instanceof InventarioStockVendible other && idProducto != null && idProducto.equals(other.getIdProducto());
     }
 
     @Override

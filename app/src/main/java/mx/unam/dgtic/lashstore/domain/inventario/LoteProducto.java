@@ -11,6 +11,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
 import mx.unam.dgtic.lashstore.domain.catalogo.EstadoAlerta;
 import mx.unam.dgtic.lashstore.domain.seguridad.Usuario;
 import org.hibernate.annotations.DynamicInsert;
@@ -27,6 +29,8 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "lote_producto")
 @DynamicInsert
+@Getter
+@Setter
 public class LoteProducto {
 
     @Id
@@ -77,102 +81,6 @@ public class LoteProducto {
     @JoinColumn(name = "id_producto", nullable = false)
     @NotNull
     private Producto producto;
-
-    public Integer getId() {
-        return id;
-    }
-
-    public void setId(Integer id) {
-        this.id = id;
-    }
-
-    public String getCodigoLote() {
-        return codigoLote;
-    }
-
-    public void setCodigoLote(String codigoLote) {
-        this.codigoLote = codigoLote;
-    }
-
-    public LocalDateTime getFechaIngreso() {
-        return fechaIngreso;
-    }
-
-    public void setFechaIngreso(LocalDateTime fechaIngreso) {
-        this.fechaIngreso = fechaIngreso;
-    }
-
-    public LocalDate getFechaVencimiento() {
-        return fechaVencimiento;
-    }
-
-    public void setFechaVencimiento(LocalDate fechaVencimiento) {
-        this.fechaVencimiento = fechaVencimiento;
-    }
-
-    public Integer getStockInicial() {
-        return stockInicial;
-    }
-
-    public void setStockInicial(Integer stockInicial) {
-        this.stockInicial = stockInicial;
-    }
-
-    public Integer getStockActual() {
-        return stockActual;
-    }
-
-    public void setStockActual(Integer stockActual) {
-        this.stockActual = stockActual;
-    }
-
-    public BigDecimal getCostoCompraUnitario() {
-        return costoCompraUnitario;
-    }
-
-    public void setCostoCompraUnitario(BigDecimal costoCompraUnitario) {
-        this.costoCompraUnitario = costoCompraUnitario;
-    }
-
-    public BigDecimal getPorcentajeDescuentoUrgencia() {
-        return porcentajeDescuentoUrgencia;
-    }
-
-    public void setPorcentajeDescuentoUrgencia(BigDecimal porcentajeDescuentoUrgencia) {
-        this.porcentajeDescuentoUrgencia = porcentajeDescuentoUrgencia;
-    }
-
-    public Usuario getUsuarioAutorizaDescuento() {
-        return usuarioAutorizaDescuento;
-    }
-
-    public void setUsuarioAutorizaDescuento(Usuario usuarioAutorizaDescuento) {
-        this.usuarioAutorizaDescuento = usuarioAutorizaDescuento;
-    }
-
-    public EstadoAlerta getEstadoAlerta() {
-        return estadoAlerta;
-    }
-
-    public void setEstadoAlerta(EstadoAlerta estadoAlerta) {
-        this.estadoAlerta = estadoAlerta;
-    }
-
-    public Boolean getActivo() {
-        return activo;
-    }
-
-    public void setActivo(Boolean activo) {
-        this.activo = activo;
-    }
-
-    public Producto getProducto() {
-        return producto;
-    }
-
-    public void setProducto(Producto producto) {
-        this.producto = producto;
-    }
 
     @Override
     public boolean equals(Object o) {

@@ -1,0 +1,167 @@
+# ═══════════════════════════════════════════════════════════════════
+# Lash Store (LSSPVI) — Entorno LOCAL autónomo (Desarrollo / DGTIC-UNAM)
+# ═══════════════════════════════════════════════════════════════════
+# Levanta MariaDB 11.8 (con IADRP_DDL.sql), Garage v2 (nodo único),
+# imgproxy v4 y el backend Spring Boot sin depender del homelab.
+#
+# Uso:
+#   1. cp .env.example .env   (completar secretos locales)
+#   2. docker compose up -d --build
+#   3. ./devops/scripts/init-local-garage.sh
+#   4. Copiar GARAGE_ACCESS_KEY / GARAGE_SECRET_KEY al .env y ejecutar:
+#      docker compose up -d
+# ═══════════════════════════════════════════════════════════════════
+
+services:
+
+  # ── Base de Datos (MariaDB 11.8 + DDL automático) ────────────────
+  mariadb:
+    image: mariadb:11.8
+    container_name: lashstore-local-db
+    restart: unless-stopped
+    command:
+      - "--default-time-zone=America/Mexico_City"
+      - "--character-set-server=utf8mb4"
+      - "--collation-server=utf8mb4_unicode_ci"
+    environment:
+      TZ: America/Mexico_City
+      MARIADB_DATABASE: ${DB_NAME:-lash_store}
+      MARIADB_USER: ${DB_USER:-lash}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - lashstore_mariadb_data:/var/lib/mysql
+      - ./doc/IADRP_DDL.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    ports:
+      - "${DB_LOCAL_PORT:-3347}:3306"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - lashstore-local-net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ── Garage v2 (Almacenamiento de objetos compatible con S3) ──────
+  garage:
+    image: dxflrs/garage:v2.6.0
+    container_name: lashstore-local-garage
+    restart: unless-stopped
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN}
+    volumes:
+      - ./devops/garage/garage.local.toml:/etc/garage.toml:ro
+      - lashstore_garage_meta:/var/lib/garage/meta
+      - lashstore_garage_data:/var/lib/garage/data
+    ports:
+      - "${GARAGE_LOCAL_PORT:-3910}:3900"
+    healthcheck:
+      test: ["CMD", "/garage", "-c", "/etc/garage.toml", "status"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - lashstore-local-net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ── imgproxy (WebP + firmas HMAC conectado a Garage local) ───────
+  imgproxy:
+    image: darthsim/imgproxy:v4.0.14
+    container_name: lashstore-local-imgproxy
+    restart: unless-stopped
+    depends_on:
+      garage:
+        condition: service_healthy
+    environment:
+      IMGPROXY_BIND: ":8080"
+      IMGPROXY_USE_S3: "true"
+      IMGPROXY_S3_ENDPOINT: http://garage:3900
+      IMGPROXY_S3_REGION: ${GARAGE_REGION:-us-east-1}
+      AWS_ACCESS_KEY_ID: ${GARAGE_ACCESS_KEY:-}
+      AWS_SECRET_ACCESS_KEY: ${GARAGE_SECRET_KEY:-}
+      IMGPROXY_KEY: ${IMGPROXY_KEY:-}
+      IMGPROXY_SALT: ${IMGPROXY_SALT:-}
+      IMGPROXY_ALLOWED_SOURCES: s3://${GARAGE_BUCKET:-lash-store-evidencias}/
+      IMGPROXY_USE_ETAG: "true"
+      IMGPROXY_CORS_ORIGINS: "*"
+    ports:
+      - "${IMGPROXY_LOCAL_PORT:-8493}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "imgproxy health || wget --no-verbose --tries=1 --spider http://localhost:8080/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - lashstore-local-net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ── Backend (Spring Boot 4.1.2 / Java 21) ────────────────────────
+  backend:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: lashstore-local-back
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      TZ: America/Mexico_City
+      DB_HOST: mariadb
+      DB_PORT: "3306"
+      DB_NAME: ${DB_NAME:-lash_store}
+      DB_USER: ${DB_USER:-lash}
+      DB_PASSWORD: ${DB_PASSWORD}
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://garage:3900}
+      S3_REGION: ${GARAGE_REGION:-us-east-1}
+      S3_BUCKET: ${GARAGE_BUCKET:-lash-store-evidencias}
+      S3_ACCESS_KEY: ${GARAGE_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${GARAGE_SECRET_KEY:-}
+      IMGPROXY_BASE_URL: ${IMGPROXY_BASE_URL:-http://localhost:8493}
+      IMGPROXY_KEY: ${IMGPROXY_KEY:-}
+      IMGPROXY_SALT: ${IMGPROXY_SALT:-}
+    ports:
+      - "${BACKEND_LOCAL_PORT:-7483}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - lashstore-local-net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  lashstore_mariadb_data:
+    name: lashstore_mariadb_data
+  lashstore_garage_meta:
+    name: lashstore_garage_meta
+  lashstore_garage_data:
+    name: lashstore_garage_data
+
+networks:
+  lashstore-local-net:
+    name: lashstore-local-net
+    driver: bridge

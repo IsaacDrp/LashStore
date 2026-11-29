@@ -5,3 +5,14 @@ lashstore:
   test:
     # Relativo a app/ (directorio de trabajo de Maven Surefire)
     ddl-path: ../doc/IADRP_DDL.sql
+  s3:
+    endpoint: ${S3_ENDPOINT:http://localhost:3910}
+    region: ${S3_REGION:us-east-1}
+    bucket: ${S3_BUCKET:lash-store-evidencias}
+    access-key: ${S3_ACCESS_KEY:}
+    secret-key: ${S3_SECRET_KEY:}
+  imgproxy:
+    base-url: ${IMGPROXY_BASE_URL:http://localhost:8493}
+    key-hex: ${IMGPROXY_KEY:}
+    salt-hex: ${IMGPROXY_SALT:}
+    path-prefix: ${IMGPROXY_PATH_PREFIX:}

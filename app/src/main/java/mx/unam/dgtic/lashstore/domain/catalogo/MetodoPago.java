@@ -8,6 +8,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
 import org.hibernate.annotations.DynamicInsert;
 
 /**
@@ -18,6 +20,8 @@ import org.hibernate.annotations.DynamicInsert;
 @Entity
 @Table(name = "metodo_pago")
 @DynamicInsert
+@Getter
+@Setter
 public class MetodoPago {
 
     @Id
@@ -44,54 +48,6 @@ public class MetodoPago {
 
     @Column(name = "activo", nullable = false)
     private Boolean activo = Boolean.TRUE;
-
-    public Integer getId() {
-        return id;
-    }
-
-    public void setId(Integer id) {
-        this.id = id;
-    }
-
-    public String getCodigo() {
-        return codigo;
-    }
-
-    public void setCodigo(String codigo) {
-        this.codigo = codigo;
-    }
-
-    public String getNombre() {
-        return nombre;
-    }
-
-    public void setNombre(String nombre) {
-        this.nombre = nombre;
-    }
-
-    public Boolean getRequiereReferenciaBancaria() {
-        return requiereReferenciaBancaria;
-    }
-
-    public void setRequiereReferenciaBancaria(Boolean requiereReferenciaBancaria) {
-        this.requiereReferenciaBancaria = requiereReferenciaBancaria;
-    }
-
-    public String getDescripcion() {
-        return descripcion;
-    }
-
-    public void setDescripcion(String descripcion) {
-        this.descripcion = descripcion;
-    }
-
-    public Boolean getActivo() {
-        return activo;
-    }
-
-    public void setActivo(Boolean activo) {
-        this.activo = activo;
-    }
 
     @Override
     public boolean equals(Object o) {

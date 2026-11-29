@@ -1,0 +1,28 @@
+# ==============================================================================
+# Garage v2 — Configuración local autónoma (1 nodo para desarrollo / evaluación)
+# ==============================================================================
+# Los secretos (rpc_secret y admin_token) se inyectan vía variables de entorno:
+# GARAGE_RPC_SECRET y GARAGE_ADMIN_TOKEN (definidos en .env).
+# ==============================================================================
+
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "lmdb"
+metadata_auto_snapshot_interval = "6h"
+
+replication_factor = 1
+consistency_mode = "consistent"
+compression_level = 1
+
+rpc_bind_addr = "[::]:3901"
+rpc_public_addr = "127.0.0.1:3901"
+
+bootstrap_peers = []
+
+[s3_api]
+s3_region = "us-east-1"
+api_bind_addr = "[::]:3900"
+root_domain = ".s3.localhost"
+
+[admin]
+api_bind_addr = "[::]:3903"
