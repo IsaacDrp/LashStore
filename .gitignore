@@ -18,5 +18,5 @@ target/
 Thumbs.db
 *.log
 
-# Credenciales locales (Spring Boot lee ./config/application.properties)
-config/
+# Credenciales locales (Spring Boot lee ./config/application.properties dentro de app/)
+/app/config/
