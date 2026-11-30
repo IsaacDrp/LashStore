@@ -17,6 +17,68 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { inventarioApi, inventarioKeys } from '@/features/inventario/api';
 import { formatearMoneda } from '@/lib/formatters';
+import { cn } from '@/lib/cn';
+
+const ESTACIONES = [
+  {
+    to: '/pos',
+    titulo: 'Mostrador y cobro (POS)',
+    detalle: 'Venta directa con partición automática por lote',
+    Icon: ShoppingBag,
+  },
+  {
+    to: '/inventario/productos',
+    titulo: 'Recepción de lotes y frescura',
+    detalle: 'Altas, rotación FEFO/FIFO y descuentos de urgencia',
+    Icon: Package,
+  },
+  {
+    to: '/configuracion',
+    titulo: 'Gobierno y scheduler',
+    detalle: 'Umbrales por módulo y programación del semáforo',
+    Icon: SlidersHorizontal,
+  },
+];
+
+function Metrica({
+  titulo,
+  valor,
+  cargando,
+  detalle,
+  Icon,
+  colorAlerta,
+}: {
+  titulo: string;
+  valor: number;
+  cargando: boolean;
+  detalle: string;
+  Icon?: typeof AlertTriangle;
+  colorAlerta?: string;
+}) {
+  const enAlerta = Boolean(colorAlerta) && valor > 0;
+  return (
+    <div className="p-5">
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-medium text-mauve">{titulo}</p>
+        {Icon ? (
+          <Icon
+            className={cn('h-4 w-4', enAlerta ? colorAlerta : 'text-mauve-soft')}
+            aria-hidden="true"
+          />
+        ) : null}
+      </div>
+      <p
+        className={cn(
+          'mt-2 text-3xl font-semibold tabular-nums',
+          enAlerta ? colorAlerta : 'text-ink',
+        )}
+      >
+        {cargando ? '—' : valor}
+      </p>
+      <p className="mt-1 text-xs text-mauve">{detalle}</p>
+    </div>
+  );
+}
 
 export function ResumenOperativoPage() {
   const { usuarioActivo } = useActiveUser();
@@ -63,50 +125,42 @@ export function ResumenOperativoPage() {
 
       {catalogoQuery.isError ? <ApiErrorAlert error={catalogoQuery.error} /> : null}
 
-      {/* Métricas editoriales separadas por filetes finos */}
+      {/* Métricas: solo se colorean cuando hay algo que atender */}
       <section className="grid grid-cols-1 divide-y divide-hairline overflow-hidden rounded-xl border border-hairline bg-white shadow-xs sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
-        <div className="p-5">
-          <p className="text-sm font-medium text-mauve">Catálogo Activo</p>
-          <p className="mt-2 text-3xl font-semibold text-ink tabular-nums">
-            {catalogoQuery.isLoading ? '—' : totalVendibles}
-          </p>
-          <p className="mt-1 text-xs text-mauve">Productos listos para mostrador</p>
-        </div>
-
-        <div className="p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-mauve">Stock Vendible Bajo</p>
-            <AlertTriangle className="h-4 w-4 text-semaforo-preventiva" />
-          </div>
-          <p className="mt-2 text-3xl font-semibold text-semaforo-preventiva tabular-nums">
-            {catalogoQuery.isLoading ? '—' : conStockBajo.length}
-          </p>
-          <p className="mt-1 text-xs text-mauve">En o debajo de su mínimo configurado</p>
-        </div>
-
-        <div className="p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-mauve">Lotes en Urgencia</p>
-            <Flame className="h-4 w-4 text-semaforo-urgencia" />
-          </div>
-          <p className="mt-2 text-3xl font-semibold text-semaforo-urgencia tabular-nums">
-            {catalogoQuery.isLoading ? '—' : conLoteUrgencia.length}
-          </p>
-          <p className="mt-1 text-xs text-mauve">
-            {conLotePreventiva.length} adicionales en alerta preventiva
-          </p>
-        </div>
-
-        <div className="p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-mauve">Bloqueados en Retiro</p>
-            <Ban className="h-4 w-4 text-semaforo-retiro" />
-          </div>
-          <p className="mt-2 text-3xl font-semibold text-semaforo-retiro tabular-nums">
-            {catalogoQuery.isLoading ? '—' : conBloqueadoRetiro.length}
-          </p>
-          <p className="mt-1 text-xs text-mauve">Excluidos automáticamente de venta</p>
-        </div>
+        <Metrica
+          titulo="Catálogo activo"
+          valor={totalVendibles}
+          cargando={catalogoQuery.isLoading}
+          detalle="Productos listos para mostrador"
+        />
+        <Metrica
+          titulo="Stock vendible bajo"
+          valor={conStockBajo.length}
+          cargando={catalogoQuery.isLoading}
+          detalle="En o debajo de su mínimo configurado"
+          Icon={AlertTriangle}
+          colorAlerta="text-semaforo-preventiva"
+        />
+        <Metrica
+          titulo="Lotes en urgencia"
+          valor={conLoteUrgencia.length}
+          cargando={catalogoQuery.isLoading}
+          detalle={
+            conLotePreventiva.length === 1
+              ? '1 adicional en alerta preventiva'
+              : `${conLotePreventiva.length} adicionales en alerta preventiva`
+          }
+          Icon={Flame}
+          colorAlerta="text-semaforo-urgencia"
+        />
+        <Metrica
+          titulo="Bloqueados en retiro"
+          valor={conBloqueadoRetiro.length}
+          cargando={catalogoQuery.isLoading}
+          detalle="Excluidos automáticamente de venta"
+          Icon={Ban}
+          colorAlerta="text-semaforo-retiro"
+        />
       </section>
 
       {/* Productos prioritarios de atención */}
@@ -133,18 +187,16 @@ export function ResumenOperativoPage() {
           ) : (
             <div className="divide-y divide-hairline overflow-hidden rounded-xl border border-hairline bg-white shadow-xs">
               {productos.slice(0, 6).map((prod) => (
-                <div
+                <Link
                   key={prod.idProducto}
-                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
+                  to={`/inventario/productos/${prod.idProducto}/lotes`}
+                  className="group flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-cotton"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Link
-                        to={`/inventario/productos/${prod.idProducto}/lotes`}
-                        className="font-medium text-ink hover:text-ruby"
-                      >
+                      <span className="font-medium text-ink group-hover:text-ruby">
                         {prod.nombre}
-                      </Link>
+                      </span>
                       {prod.alertaStockVendibleBajo ? (
                         <Badge variant="warning">Stock bajo</Badge>
                       ) : null}
@@ -163,20 +215,15 @@ export function ResumenOperativoPage() {
                         : ' · Sin lote vendible'}
                     </p>
                   </div>
-                  <div className="text-right">
+                  <div className="flex items-center gap-3">
                     <p className="text-sm font-semibold text-ink tabular-nums">
                       {formatearMoneda(
                         prod.loteSugerido?.precioNetoUnitario ?? prod.precioVentaSugerido,
                       )}
                     </p>
-                    <Link
-                      to={`/inventario/productos/${prod.idProducto}/lotes`}
-                      className="text-xs text-mauve hover:text-ruby"
-                    >
-                      Ver lotes →
-                    </Link>
+                    <ArrowRight className="h-4 w-4 text-mauve-soft transition-colors group-hover:text-ruby" />
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
           )}
@@ -191,47 +238,22 @@ export function ResumenOperativoPage() {
           </div>
 
           <div className="divide-y divide-hairline overflow-hidden rounded-xl border border-hairline bg-white shadow-xs">
-            <Link
-              to="/pos"
-              className="flex items-center justify-between px-5 py-3.5 transition-colors hover:bg-cotton hover:text-ruby"
-            >
-              <div>
-                <p className="text-sm font-semibold">Mostrador y Cobro (POS)</p>
-                <p className="text-xs text-mauve">
-                  Venta directa con partición automática por lote
-                </p>
-              </div>
-              <ArrowRight className="h-4 w-4 text-mauve" />
-            </Link>
-
-            <Link
-              to="/inventario/productos"
-              className="flex items-center justify-between px-5 py-3.5 transition-colors hover:bg-cotton hover:text-ruby"
-            >
-              <div>
-                <p className="text-sm font-semibold">Recepción de Lotes y Frescura</p>
-                <p className="text-xs text-mauve">
-                  Altas, rotación FEFO/FIFO y descuentos de urgencia
-                </p>
-              </div>
-              <ArrowRight className="h-4 w-4 text-mauve" />
-            </Link>
-
-            <Link
-              to="/configuracion"
-              className="flex items-center justify-between px-5 py-3.5 transition-colors hover:bg-cotton hover:text-ruby"
-            >
-              <div className="flex items-center gap-2">
-                <SlidersHorizontal className="h-4 w-4 text-mauve" />
-                <div>
-                  <p className="text-sm font-semibold">Gobierno y Scheduler</p>
-                  <p className="text-xs text-mauve">
-                    Umbrales por módulo y programación del semáforo
-                  </p>
+            {ESTACIONES.map(({ to, titulo, detalle, Icon }) => (
+              <Link
+                key={to}
+                to={to}
+                className="group flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-cotton"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-silk text-ruby-dark">
+                  <Icon className="h-4 w-4" strokeWidth={1.8} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-ink group-hover:text-ruby">{titulo}</p>
+                  <p className="text-xs text-mauve">{detalle}</p>
                 </div>
-              </div>
-              <ArrowRight className="h-4 w-4 text-mauve" />
-            </Link>
+                <ArrowRight className="h-4 w-4 shrink-0 text-mauve-soft transition-colors group-hover:text-ruby" />
+              </Link>
+            ))}
           </div>
         </div>
       </section>

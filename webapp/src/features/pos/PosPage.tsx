@@ -319,7 +319,7 @@ export function PosPage() {
                   return (
                     <div
                       key={prod.idProducto}
-                      className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-silk/30"
+                      className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-cotton"
                     >
                       <div className="flex min-w-0 flex-1 items-center gap-3">
                         <ProductoThumb src={prod.imagenUrl} alt={prod.nombre} size="sm" />
@@ -355,6 +355,7 @@ export function PosPage() {
                         </div>
                         <Button
                           size="sm"
+                          variant="outline"
                           disabled={sinStock}
                           onClick={() => agregarAlCarrito(prod)}
                         >

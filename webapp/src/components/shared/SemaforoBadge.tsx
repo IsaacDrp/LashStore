@@ -6,27 +6,32 @@ const CONFIG_SEMAFORO: Record<
   CodigoEstadoAlerta,
   {
     etiqueta: string;
+    etiquetaCorta: string;
     variant: 'success' | 'warning' | 'urgency' | 'danger';
     Icon: typeof CheckCircle2;
   }
 > = {
   NORMAL: {
     etiqueta: 'Óptima (NORMAL)',
+    etiquetaCorta: 'Óptima',
     variant: 'success',
     Icon: CheckCircle2,
   },
   PREVENTIVA: {
     etiqueta: 'Preventiva',
+    etiquetaCorta: 'Preventiva',
     variant: 'warning',
     Icon: Clock,
   },
   URGENCIA: {
     etiqueta: 'Urgencia',
+    etiquetaCorta: 'Urgencia',
     variant: 'urgency',
     Icon: Flame,
   },
   RETIRO: {
     etiqueta: 'Retiro / Caducado',
+    etiquetaCorta: 'Retiro',
     variant: 'danger',
     Icon: Ban,
   },
@@ -44,7 +49,7 @@ export function SemaforoBadge({
   return (
     <Badge variant={config.variant}>
       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-      <span>{compacto ? estado : config.etiqueta}</span>
+      <span>{compacto ? config.etiquetaCorta : config.etiqueta}</span>
     </Badge>
   );
 }
