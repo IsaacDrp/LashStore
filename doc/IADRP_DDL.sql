@@ -3,9 +3,7 @@
 -- DIPLOMADO: DESARROLLO DE SISTEMAS CON TECNOLOGÍA JAVA
 -- PROYECTO FINAL: Lash Store - Sistema de Punto de Venta e Inventario (LSSPVI)
 -- ALUMNO / PRODUCT OWNER: Isaac Abraham De Ramón Pérez
--- DOCENTE / REVISIÓN ACADÉMICA: Mario Hernández
--- ARCHIVO: IADRP_DDL.sql (Script completo de instalación limpia — MVP Release 1.0)
--- ALINEADO A: definicion_proyecto.md · SRS_Product_Blueprint_LSSPVI.md · ADR-001 a ADR-007
+-- DOCENTE / REVISIÓN ACADÉMICA: Mario Hernández (ddl final despues de la entrega del proyecto de su modulo)
 -- ============================================================================
 
 SET NAMES utf8mb4;

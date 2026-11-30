@@ -32,7 +32,6 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      # El esquema lo gobierna exclusivamente IADRP_DDL.sql; Hibernate solo lo valida.
       ddl-auto: validate
     properties:
       hibernate:
