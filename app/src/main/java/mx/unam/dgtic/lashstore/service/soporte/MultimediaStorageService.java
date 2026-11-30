@@ -20,4 +20,22 @@ public interface MultimediaStorageService {
             String descripcion,
             Integer idMerma
     );
+
+    /**
+     * Sube una imagen al almacenamiento S3 bajo el prefijo de carpeta indicado (ej. {@code productos})
+     * y devuelve la llave {@code objectKey} verificada.
+     */
+    String subirObjetoImagen(MultipartFile archivo, String carpeta);
+
+    /**
+     * Construye al vuelo la URL firmada de imgproxy (WebP) a partir del {@code objectKey} guardado en BD.
+     * Devuelve {@code null} si {@code objectKey} está vacío.
+     */
+    String resolverUrlImagen(String objectKey);
+
+    /**
+     * Elimina de forma segura un objeto previo en S3 al reemplazar o quitar una imagen,
+     * registrando advertencia sin abortar la transacción si falla.
+     */
+    void eliminarObjetoSilencioso(String objectKey);
 }

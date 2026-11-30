@@ -162,6 +162,8 @@ export const apiClient = {
     apiRequest<T>(path, { method: 'PATCH', body, query }),
   delete: <T = void>(path: string, query?: Record<string, QueryParamValue>) =>
     apiRequest<T>(path, { method: 'DELETE', query }),
-  postForm: <T>(path: string, formData: FormData) =>
-    apiRequest<T>(path, { method: 'POST', formData }),
+  postForm: <T>(path: string, formData: FormData, query?: Record<string, QueryParamValue>) =>
+    apiRequest<T>(path, { method: 'POST', formData, query }),
+  putForm: <T>(path: string, formData: FormData, query?: Record<string, QueryParamValue>) =>
+    apiRequest<T>(path, { method: 'PUT', formData, query }),
 };

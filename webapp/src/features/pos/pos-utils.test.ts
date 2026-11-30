@@ -10,6 +10,7 @@ const productoConSplit: ProductoCatalogoDto = {
   idProducto: 1,
   codigoBarras: '7501234567890',
   nombre: 'Adhesivo Lash Master Gold 5ml',
+  imagenUrl: null,
   esPerecedero: true,
   precioVentaSugerido: 350,
   stockMinimo: 5,

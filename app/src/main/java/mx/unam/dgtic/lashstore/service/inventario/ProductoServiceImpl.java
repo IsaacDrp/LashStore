@@ -17,9 +17,11 @@ import mx.unam.dgtic.lashstore.repository.inventario.LoteProductoRepository;
 import mx.unam.dgtic.lashstore.repository.inventario.ProductoRepository;
 import mx.unam.dgtic.lashstore.service.soporte.BitacoraAuditoriaService;
 import mx.unam.dgtic.lashstore.service.soporte.ConfiguracionSistemaService;
+import mx.unam.dgtic.lashstore.service.soporte.MultimediaStorageService;
 import mx.unam.dgtic.lashstore.service.soporte.ValidadorUsuarioOperativo;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -54,6 +56,7 @@ public class ProductoServiceImpl implements ProductoService {
     private final SemaforoCaducidadService semaforoCaducidadService;
     private final ValidadorUsuarioOperativo validadorUsuarioOperativo;
     private final BitacoraAuditoriaService bitacoraAuditoriaService;
+    private final MultimediaStorageService multimediaStorageService;
 
     @Override
     @Transactional(readOnly = true)
@@ -61,7 +64,7 @@ public class ProductoServiceImpl implements ProductoService {
         List<Producto> lista = soloActivos
                 ? productoRepository.findByActivoTrueOrderByIdAsc()
                 : productoRepository.findAllByOrderByIdAsc();
-        return lista.stream().map(ProductoServiceImpl::aDto).toList();
+        return lista.stream().map(this::aDto).toList();
     }
 
     @Override
@@ -70,7 +73,7 @@ public class ProductoServiceImpl implements ProductoService {
         if (idProducto == null) {
             return Optional.empty();
         }
-        return productoRepository.findById(idProducto).map(ProductoServiceImpl::aDto);
+        return productoRepository.findById(idProducto).map(this::aDto);
     }
 
     @Override
@@ -209,6 +212,71 @@ public class ProductoServiceImpl implements ProductoService {
 
     @Override
     @Transactional
+    public ProductoResponseDto actualizarImagen(Integer idProducto, MultipartFile archivo, Integer idUsuario) {
+        Usuario usuario = validadorUsuarioOperativo.validarUsuarioActivo(idUsuario, "operador");
+        Producto entidad = productoRepository.findById(idProducto)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Producto", idProducto));
+
+        Map<String, Object> anterior = snapshot(entidad);
+        String llaveAnterior = entidad.getImagenObjectKey();
+
+        String nuevaLlave = multimediaStorageService.subirObjetoImagen(archivo, "productos");
+        entidad.setImagenObjectKey(nuevaLlave);
+        Producto guardado = productoRepository.saveAndFlush(entidad);
+
+        bitacoraAuditoriaService.registrarEvento(new BitacoraRegistroCommand(
+                MODULO_INVENTARIO,
+                "ACTUALIZAR_IMAGEN_PRODUCTO",
+                ENTIDAD,
+                String.valueOf(guardado.getId()),
+                anterior,
+                snapshot(guardado),
+                usuario.getId(),
+                null
+        ));
+
+        if (llaveAnterior != null && !llaveAnterior.equals(nuevaLlave)) {
+            multimediaStorageService.eliminarObjetoSilencioso(llaveAnterior);
+        }
+
+        log.info("Imagen de producto actualizada: id={}, objectKey='{}'", guardado.getId(), nuevaLlave);
+        return aDto(guardado);
+    }
+
+    @Override
+    @Transactional
+    public ProductoResponseDto eliminarImagen(Integer idProducto, Integer idUsuario) {
+        Usuario usuario = validadorUsuarioOperativo.validarUsuarioActivo(idUsuario, "operador");
+        Producto entidad = productoRepository.findById(idProducto)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Producto", idProducto));
+
+        String llaveAnterior = entidad.getImagenObjectKey();
+        if (llaveAnterior == null || llaveAnterior.isBlank()) {
+            return aDto(entidad);
+        }
+
+        Map<String, Object> anterior = snapshot(entidad);
+        entidad.setImagenObjectKey(null);
+        Producto guardado = productoRepository.saveAndFlush(entidad);
+
+        bitacoraAuditoriaService.registrarEvento(new BitacoraRegistroCommand(
+                MODULO_INVENTARIO,
+                "ELIMINAR_IMAGEN_PRODUCTO",
+                ENTIDAD,
+                String.valueOf(guardado.getId()),
+                anterior,
+                snapshot(guardado),
+                usuario.getId(),
+                null
+        ));
+
+        multimediaStorageService.eliminarObjetoSilencioso(llaveAnterior);
+        log.info("Imagen de producto eliminada: id={}", guardado.getId());
+        return aDto(guardado);
+    }
+
+    @Override
+    @Transactional
     public void eliminar(Integer idProducto, Integer idUsuario) {
         Usuario usuario = validadorUsuarioOperativo.validarUsuarioActivo(idUsuario, "operador");
         Producto entidad = productoRepository.findById(idProducto)
@@ -281,7 +349,7 @@ public class ProductoServiceImpl implements ProductoService {
         return new UmbralesResueltos(preventiva, urgencia);
     }
 
-    private static ProductoResponseDto aDto(Producto p) {
+    private ProductoResponseDto aDto(Producto p) {
         Categoria c = p.getCategoria();
         Marca m = p.getMarca();
         return new ProductoResponseDto(
@@ -300,7 +368,8 @@ public class ProductoServiceImpl implements ProductoService {
                 c.getId(),
                 c.getNombre(),
                 m.getId(),
-                m.getNombre()
+                m.getNombre(),
+                multimediaStorageService.resolverUrlImagen(p.getImagenObjectKey())
         );
     }
 
@@ -314,6 +383,7 @@ public class ProductoServiceImpl implements ProductoService {
         mapa.put("es_perecedero", p.getEsPerecedero());
         mapa.put("dias_alerta_preventiva", p.getDiasAlertaPreventiva());
         mapa.put("dias_advertencia_urgencia", p.getDiasAdvertenciaUrgencia());
+        mapa.put("imagen_object_key", p.getImagenObjectKey());
         mapa.put("id_categoria", p.getCategoria().getId());
         mapa.put("id_marca", p.getMarca().getId());
         mapa.put("activo", p.getActivo());

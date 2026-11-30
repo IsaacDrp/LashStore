@@ -10,6 +10,7 @@ import mx.unam.dgtic.lashstore.dto.inventario.ProductoCatalogoDto;
 import mx.unam.dgtic.lashstore.repository.inventario.InventarioStockVendibleRepository;
 import mx.unam.dgtic.lashstore.repository.inventario.LoteProductoRepository;
 import mx.unam.dgtic.lashstore.repository.inventario.ProductoRepository;
+import mx.unam.dgtic.lashstore.service.soporte.MultimediaStorageService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -53,6 +54,7 @@ public class CatalogoInventarioServiceImpl implements CatalogoInventarioService 
     private final LoteProductoRepository loteProductoRepository;
     private final ProductoRepository productoRepository;
     private final SemaforoCaducidadService semaforoCaducidadService;
+    private final MultimediaStorageService multimediaStorageService;
     private final Clock clock;
 
     @Override
@@ -145,6 +147,7 @@ public class CatalogoInventarioServiceImpl implements CatalogoInventarioService 
                 producto.getIdProducto(),
                 producto.getCodigoBarras(),
                 producto.getNombre(),
+                multimediaStorageService.resolverUrlImagen(producto.getImagenObjectKey()),
                 producto.getEsPerecedero(),
                 producto.getPrecioVentaSugerido(),
                 producto.getStockMinimo(),

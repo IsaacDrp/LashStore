@@ -16,6 +16,7 @@ import { ConfiguracionContextualDrawer } from '@/components/shared/Configuracion
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { ProductoThumb } from '@/components/shared/ProductoThumb';
 import { SemaforoBadge } from '@/components/shared/SemaforoBadge';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -214,8 +215,13 @@ export function InventarioProductosPage() {
                   {vendiblesFiltrados.map((prod) => (
                     <tr key={prod.idProducto} className="transition-colors hover:bg-cotton">
                       <td className="px-4 py-3">
-                        <p className="font-medium text-ink">{prod.nombre}</p>
-                        <p className="text-xs text-mauve tabular-nums">{prod.codigoBarras}</p>
+                        <div className="flex items-center gap-3">
+                          <ProductoThumb src={prod.imagenUrl} alt={prod.nombre} size="sm" />
+                          <div>
+                            <p className="font-medium text-ink">{prod.nombre}</p>
+                            <p className="text-xs text-mauve tabular-nums">{prod.codigoBarras}</p>
+                          </div>
+                        </div>
                       </td>
                       <td className="px-4 py-3">
                         <Badge variant={prod.esPerecedero ? 'mauve' : 'neutral'}>
@@ -327,11 +333,16 @@ export function InventarioProductosPage() {
                   {adminFiltrados.map((prod) => (
                     <tr key={prod.idProducto} className="transition-colors hover:bg-cotton">
                       <td className="px-4 py-3">
-                        <p className="font-medium text-ink">{prod.nombre}</p>
-                        <p className="text-xs text-mauve tabular-nums">
-                          {prod.codigoBarras} · Stock físico: {prod.stockTotal} (mín.{' '}
-                          {prod.stockMinimo})
-                        </p>
+                        <div className="flex items-center gap-3">
+                          <ProductoThumb src={prod.imagenUrl} alt={prod.nombre} size="sm" />
+                          <div>
+                            <p className="font-medium text-ink">{prod.nombre}</p>
+                            <p className="text-xs text-mauve tabular-nums">
+                              {prod.codigoBarras} · Stock físico: {prod.stockTotal} (mín.{' '}
+                              {prod.stockMinimo})
+                            </p>
+                          </div>
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-xs text-mauve">
                         <p className="font-medium text-ink">{prod.nombreCategoria}</p>

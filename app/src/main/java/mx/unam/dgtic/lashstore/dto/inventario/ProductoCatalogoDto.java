@@ -11,6 +11,7 @@ public record ProductoCatalogoDto(
         Integer idProducto,
         String codigoBarras,
         String nombre,
+        String imagenUrl,
         Boolean esPerecedero,
         BigDecimal precioVentaSugerido,
         Integer stockMinimo,

@@ -2,6 +2,7 @@ package mx.unam.dgtic.lashstore.service.inventario;
 
 import mx.unam.dgtic.lashstore.dto.inventario.ProductoRequestDto;
 import mx.unam.dgtic.lashstore.dto.inventario.ProductoResponseDto;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,6 +19,10 @@ public interface ProductoService {
     ProductoResponseDto guardar(ProductoRequestDto solicitud);
 
     ProductoResponseDto actualizar(Integer idProducto, ProductoRequestDto solicitud);
+
+    ProductoResponseDto actualizarImagen(Integer idProducto, MultipartFile archivo, Integer idUsuario);
+
+    ProductoResponseDto eliminarImagen(Integer idProducto, Integer idUsuario);
 
     void eliminar(Integer idProducto, Integer idUsuario);
 }

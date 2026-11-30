@@ -21,6 +21,7 @@ public record ProductoResponseDto(
         Integer idCategoria,
         String nombreCategoria,
         Integer idMarca,
-        String nombreMarca
+        String nombreMarca,
+        String imagenUrl
 ) {
 }

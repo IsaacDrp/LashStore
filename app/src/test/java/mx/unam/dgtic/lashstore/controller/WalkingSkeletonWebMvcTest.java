@@ -102,6 +102,7 @@ class WalkingSkeletonWebMvcTest {
                 1,
                 "7501234567890",
                 "Adhesivo Lash Master Gold 5ml",
+                null,
                 true,
                 new BigDecimal("350.00"),
                 5,

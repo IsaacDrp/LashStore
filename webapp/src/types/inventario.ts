@@ -17,6 +17,7 @@ export interface ProductoCatalogoDto {
   idProducto: number;
   codigoBarras: string;
   nombre: string;
+  imagenUrl: string | null;
   esPerecedero: boolean;
   precioVentaSugerido: number;
   stockMinimo: number;
@@ -60,6 +61,7 @@ export interface ProductoResponseDto {
   nombreCategoria: string;
   idMarca: number;
   nombreMarca: string;
+  imagenUrl: string | null;
 }
 
 export interface LoteAdministracionResponseDto {

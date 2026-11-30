@@ -14,6 +14,7 @@ import { useActiveUser } from '@/app/ActiveUserContext';
 import { ApiErrorAlert } from '@/components/shared/ApiErrorAlert';
 import { ConfiguracionContextualDrawer } from '@/components/shared/ConfiguracionContextualDrawer';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { ProductoThumb } from '@/components/shared/ProductoThumb';
 import { SemaforoBadge } from '@/components/shared/SemaforoBadge';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -320,23 +321,26 @@ export function PosPage() {
                       key={prod.idProducto}
                       className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-silk/30"
                     >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="font-medium text-ink">{prod.nombre}</p>
-                          {prod.loteSugerido ? (
-                            <SemaforoBadge
-                              estado={prod.loteSugerido.codigoEstadoAlerta}
-                              compacto
-                            />
-                          ) : null}
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <ProductoThumb src={prod.imagenUrl} alt={prod.nombre} size="sm" />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="font-medium text-ink">{prod.nombre}</p>
+                            {prod.loteSugerido ? (
+                              <SemaforoBadge
+                                estado={prod.loteSugerido.codigoEstadoAlerta}
+                                compacto
+                              />
+                            ) : null}
+                          </div>
+                          <p className="mt-0.5 text-xs text-mauve">
+                            {prod.codigoBarras} · Stock vendible:{' '}
+                            <strong className={sinStock ? 'text-semaforo-retiro' : 'text-ink'}>
+                              {prod.stockVendible}
+                            </strong>
+                            {prod.loteSugerido ? ` · Lote ${prod.loteSugerido.codigoLote}` : ''}
+                          </p>
                         </div>
-                        <p className="mt-0.5 text-xs text-mauve">
-                          {prod.codigoBarras} · Stock vendible:{' '}
-                          <strong className={sinStock ? 'text-semaforo-retiro' : 'text-ink'}>
-                            {prod.stockVendible}
-                          </strong>
-                          {prod.loteSugerido ? ` · Lote ${prod.loteSugerido.codigoLote}` : ''}
-                        </p>
                       </div>
                       <div className="flex items-center gap-3">
                         <div className="text-right tabular-nums">

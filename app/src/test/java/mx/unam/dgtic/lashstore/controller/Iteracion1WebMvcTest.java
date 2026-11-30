@@ -35,7 +35,9 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.json.JsonMapper;
@@ -56,6 +58,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -236,7 +239,8 @@ class Iteracion1WebMvcTest {
                 2,
                 "Pegamentos y Adhesivos",
                 1,
-                "Lash Master Pro"
+                "Lash Master Pro",
+                null
         );
         when(productoService.guardar(any(ProductoRequestDto.class))).thenReturn(respuesta);
 
@@ -337,5 +341,35 @@ class Iteracion1WebMvcTest {
         mockMvc.perform(get("/api/configuracion/DIAS_ALERTA_PREVENTIVA"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.valor").value("60"));
+    }
+
+    @Test
+    @DisplayName("PUT y DELETE /api/productos/{id}/imagen actualizan y eliminan la fotografía del producto")
+    void actualizarYEliminarImagenProducto() throws Exception {
+        var conImagen = new ProductoResponseDto(
+                1, "7501234567890", "Adhesivo Gold", "Desc",
+                new BigDecimal("150.00"), new BigDecimal("350.00"),
+                10, 5, true, 60, 30, true, 2, "Pegamentos", 1, "Lash Master Pro",
+                "http://localhost:8493/insecure/rs:fit:1080:1080/f:webp/plain/s3://lash-store-evidencias/productos/2026/11/foto.jpg"
+        );
+        var sinImagen = new ProductoResponseDto(
+                1, "7501234567890", "Adhesivo Gold", "Desc",
+                new BigDecimal("150.00"), new BigDecimal("350.00"),
+                10, 5, true, 60, 30, true, 2, "Pegamentos", 1, "Lash Master Pro",
+                null
+        );
+        when(productoService.actualizarImagen(eq(1), any(), eq(2))).thenReturn(conImagen);
+        when(productoService.eliminarImagen(1, 2)).thenReturn(sinImagen);
+
+        var archivo = new MockMultipartFile("archivo", "foto.jpg", "image/jpeg", new byte[]{1, 2, 3});
+        mockMvc.perform(multipart(HttpMethod.PUT, "/api/productos/1/imagen")
+                        .file(archivo)
+                        .param("idUsuario", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imagenUrl").value(containsString("productos/2026/11/foto.jpg")));
+
+        mockMvc.perform(delete("/api/productos/1/imagen").param("idUsuario", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imagenUrl").doesNotExist());
     }
 }

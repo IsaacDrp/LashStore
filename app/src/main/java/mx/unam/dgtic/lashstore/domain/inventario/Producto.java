@@ -74,6 +74,11 @@ public class Producto {
     @Column(name = "dias_advertencia_urgencia", nullable = false)
     private Integer diasAdvertenciaUrgencia = 30;
 
+    /** Llave del objeto en Garage/S3 para la fotografía principal del producto (firmada al vuelo por imgproxy). */
+    @Column(name = "imagen_object_key", length = 255)
+    @Size(max = 255)
+    private String imagenObjectKey;
+
     @Column(name = "activo", nullable = false)
     private Boolean activo = Boolean.TRUE;
 

@@ -3,12 +3,13 @@ import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Plus, Percent, Layers } from 'lucide-react';
+import { ArrowLeft, Plus, Percent, Layers, Camera, Trash2 } from 'lucide-react';
 import { useActiveUser } from '@/app/ActiveUserContext';
 import { ApiErrorAlert } from '@/components/shared/ApiErrorAlert';
 import { ConfiguracionContextualDrawer } from '@/components/shared/ConfiguracionContextualDrawer';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { ProductoThumb } from '@/components/shared/ProductoThumb';
 import { SemaforoBadge } from '@/components/shared/SemaforoBadge';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -164,6 +165,67 @@ export function ProductoLotesPage() {
     },
   });
 
+  const subirImagenMutation = useMutation({
+    mutationFn: (archivo: File) =>
+      inventarioApi.actualizarImagenProducto(idProducto, archivo, usuarioActivo.idUsuario),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: inventarioKeys.all });
+      notify({
+        tone: 'success',
+        titulo: 'Fotografía actualizada',
+        descripcion: 'La imagen del producto se guardó en Garage y se sirve vía imgproxy.',
+      });
+    },
+    onError: (err) => {
+      notify({
+        tone: 'error',
+        titulo: 'No se pudo actualizar la fotografía',
+        descripcion: obtenerMensajeError(err),
+      });
+    },
+  });
+
+  const eliminarImagenMutation = useMutation({
+    mutationFn: () =>
+      inventarioApi.eliminarImagenProducto(idProducto, usuarioActivo.idUsuario),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: inventarioKeys.all });
+      notify({
+        tone: 'info',
+        titulo: 'Fotografía eliminada',
+        descripcion: 'El producto volvió a mostrarse sin imagen.',
+      });
+    },
+    onError: (err) => {
+      notify({
+        tone: 'error',
+        titulo: 'No se pudo quitar la fotografía',
+        descripcion: obtenerMensajeError(err),
+      });
+    },
+  });
+
+  const handleSeleccionFoto = (file: File | null) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      notify({
+        tone: 'error',
+        titulo: 'Archivo no válido',
+        descripcion: 'Solo se permiten imágenes JPG, PNG o WebP.',
+      });
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      notify({
+        tone: 'error',
+        titulo: 'Imagen demasiado grande',
+        descripcion: 'El tamaño máximo permitido es 10 MB.',
+      });
+      return;
+    }
+    subirImagenMutation.mutate(file);
+  };
+
   const producto = productoQuery.data;
   const catalogo = catalogoQuery.data;
 
@@ -207,6 +269,56 @@ export function ProductoLotesPage() {
       />
 
       {productoQuery.isError ? <ApiErrorAlert error={productoQuery.error} /> : null}
+
+      {producto ? (
+        <section className="flex flex-col gap-4 rounded-xl border border-hairline bg-white/75 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4">
+            <ProductoThumb src={producto.imagenUrl} alt={producto.nombre} size="lg" />
+            <div>
+              <p className="eyebrow">Fotografía del Producto</p>
+              <p className="mt-0.5 text-sm font-medium text-ink">
+                {producto.imagenUrl
+                  ? 'Imagen activa optimizada en WebP (Garage + imgproxy)'
+                  : 'Sin fotografía asignada'}
+              </p>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-hairline bg-white/85 px-3 text-xs font-medium text-ink transition-colors hover:bg-silk/70">
+                  <Camera className="h-3.5 w-3.5 text-mauve" />
+                  <span>
+                    {subirImagenMutation.isPending
+                      ? 'Subiendo...'
+                      : producto.imagenUrl
+                        ? 'Cambiar foto'
+                        : 'Subir foto'}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    className="sr-only"
+                    disabled={subirImagenMutation.isPending}
+                    onChange={(e) => {
+                      handleSeleccionFoto(e.target.files?.[0] ?? null);
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+                {producto.imagenUrl ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-semaforo-retiro hover:text-semaforo-retiro"
+                    disabled={eliminarImagenMutation.isPending}
+                    onClick={() => eliminarImagenMutation.mutate()}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Quitar
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {producto ? (
         <section className="grid grid-cols-2 divide-x divide-hairline overflow-hidden rounded-xl border border-hairline bg-white shadow-xs sm:grid-cols-4">

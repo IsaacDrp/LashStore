@@ -19,6 +19,7 @@ import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
@@ -131,6 +132,68 @@ public class MultimediaStorageServiceImpl implements MultimediaStorageService {
         );
     }
 
+    @Override
+    public String subirObjetoImagen(MultipartFile archivo, String carpeta) {
+        if (archivo == null || archivo.isEmpty()) {
+            throw new IllegalArgumentException("El archivo de imagen es obligatorio");
+        }
+
+        String mimeType = normalizarMimeType(archivo.getContentType());
+        if (!MIME_PERMITIDOS.contains(mimeType)) {
+            throw new IllegalArgumentException(
+                    "Tipo de archivo no permitido; solo se aceptan image/jpeg, image/png o image/webp");
+        }
+
+        String bucket = obtenerBucketConfigurado();
+        byte[] bytes = leerBytes(archivo);
+        if (bytes.length == 0) {
+            throw new IllegalArgumentException("El archivo de imagen es obligatorio");
+        }
+
+        String carpetaSegura = (carpeta == null || carpeta.isBlank()) ? "productos" : carpeta.trim();
+        String nombreBase = extraerNombreBase(archivo.getOriginalFilename());
+        String objectKey = construirObjectKeyEnCarpeta(nombreBase, carpetaSegura);
+
+        subirYVerificarObjeto(bucket, objectKey, mimeType, bytes);
+        log.info("Imagen cargada en bucket '{}' con llave '{}'", bucket, objectKey);
+        return objectKey;
+    }
+
+    @Override
+    public String resolverUrlImagen(String objectKey) {
+        if (objectKey == null || objectKey.isBlank()) {
+            return null;
+        }
+        String bucket = s3Properties.bucket();
+        if (bucket == null || bucket.isBlank()) {
+            return null;
+        }
+        return imgproxyUrlSigner.generarUrlWebpFirmada(bucket.trim(), objectKey.trim());
+    }
+
+    @Override
+    public void eliminarObjetoSilencioso(String objectKey) {
+        if (objectKey == null || objectKey.isBlank()) {
+            return;
+        }
+        String bucket = s3Properties.bucket();
+        if (bucket == null || bucket.isBlank()) {
+            return;
+        }
+        try {
+            s3Client.deleteObject(
+                    DeleteObjectRequest.builder()
+                            .bucket(bucket.trim())
+                            .key(objectKey.trim())
+                            .build()
+            );
+            log.info("Objeto previo '{}' eliminado del bucket '{}'", objectKey, bucket);
+        } catch (SdkException ex) {
+            log.warn("No se pudo eliminar el objeto previo '{}' en bucket '{}': {}",
+                    objectKey, bucket, ex.getMessage());
+        }
+    }
+
     private Usuario validarUsuarioActivo(Integer idUsuario) {
         if (idUsuario == null) {
             throw new IllegalArgumentException("El identificador del usuario es obligatorio");
@@ -222,7 +285,12 @@ public class MultimediaStorageServiceImpl implements MultimediaStorageService {
     }
 
     private static String construirObjectKey(String nombreBase, boolean esMerma) {
-        String prefijo = (esMerma ? "mermas/" : "smoke/")
+        return construirObjectKeyEnCarpeta(nombreBase, esMerma ? "mermas" : "smoke");
+    }
+
+    private static String construirObjectKeyEnCarpeta(String nombreBase, String carpeta) {
+        String prefijo = carpeta
+                + "/"
                 + LocalDate.now(ZONA_MEXICO).format(FORMATO_ANIO_MES)
                 + "/"
                 + UUID.randomUUID()

@@ -34,6 +34,9 @@ public class InventarioStockVendible {
     @Column(name = "nombre")
     private String nombre;
 
+    @Column(name = "imagen_object_key")
+    private String imagenObjectKey;
+
     @Column(name = "es_perecedero")
     private Boolean esPerecedero;
 

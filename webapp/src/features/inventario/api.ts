@@ -43,6 +43,15 @@ export const inventarioApi = {
     apiClient.put<ProductoResponseDto>(`/api/productos/${id}`, payload),
   eliminarProducto: (id: number, idUsuario: number) =>
     apiClient.delete<void>(`/api/productos/${id}`, { idUsuario }),
+  actualizarImagenProducto: (id: number, archivo: File, idUsuario: number) => {
+    const formData = new FormData();
+    formData.append('archivo', archivo);
+    return apiClient.putForm<ProductoResponseDto>(`/api/productos/${id}/imagen`, formData, {
+      idUsuario,
+    });
+  },
+  eliminarImagenProducto: (id: number, idUsuario: number) =>
+    apiClient.delete<ProductoResponseDto>(`/api/productos/${id}/imagen`, { idUsuario }),
   listarLotes: (
     idProducto: number,
     filtros?: { estadoAlerta?: CodigoEstadoAlerta | ''; incluirAgotados?: boolean; soloActivos?: boolean },
