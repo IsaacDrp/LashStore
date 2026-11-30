@@ -8,14 +8,15 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: 'satin-ruby text-white',
+        primary:
+          'bg-ruby text-white shadow-xs hover:bg-ruby-dark disabled:bg-hairline disabled:text-mauve disabled:opacity-100 disabled:shadow-none',
         secondary:
-          'bg-silk text-ink border border-hairline hover:bg-travertine/80',
+          'bg-silk text-ruby-dark hover:bg-silk/70',
         outline:
-          'bg-white/70 text-ink border border-hairline hover:bg-silk/70',
-        ghost: 'text-ink hover:bg-silk/70',
+          'bg-white text-ink border border-hairline shadow-xs hover:bg-cotton',
+        ghost: 'text-ink hover:bg-silk/60',
         danger:
-          'bg-semaforo-retiro text-white hover:bg-ruby-dark',
+          'bg-semaforo-retiro text-white hover:bg-semaforo-retiro/90',
       },
       size: {
         sm: 'h-8 px-3 text-xs',

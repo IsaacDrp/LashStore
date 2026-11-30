@@ -166,10 +166,10 @@ export function MarcasPage() {
           accion={<Button onClick={abrirCrear}>Registrar marca</Button>}
         />
       ) : (
-        <div className="overflow-x-auto border-y border-hairline bg-white/45">
+        <div className="overflow-x-auto rounded-xl border border-hairline bg-white shadow-xs">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-hairline bg-silk/40 text-xs uppercase tracking-wider text-mauve">
+              <tr className="border-b border-hairline bg-cotton text-xs font-medium text-mauve">
                 <th className="px-4 py-3 font-semibold">Marca</th>
                 <th className="px-4 py-3 font-semibold">Contacto</th>
                 <th className="px-4 py-3 font-semibold">Teléfono</th>

@@ -209,17 +209,17 @@ export function ProductoLotesPage() {
       {productoQuery.isError ? <ApiErrorAlert error={productoQuery.error} /> : null}
 
       {producto ? (
-        <section className="grid grid-cols-2 divide-x divide-hairline border-y border-hairline bg-white/45 sm:grid-cols-4">
+        <section className="grid grid-cols-2 divide-x divide-hairline overflow-hidden rounded-xl border border-hairline bg-white shadow-xs sm:grid-cols-4">
           <div className="p-4">
-            <p className="eyebrow">Stock Vendible</p>
-            <p className="mt-1 font-editorial text-3xl font-semibold text-ink tabular-nums">
+            <p className="text-sm font-medium text-mauve">Stock Vendible</p>
+            <p className="mt-1 text-2xl font-semibold text-ink tabular-nums">
               {catalogo?.stockVendible ?? '—'}
             </p>
             <p className="text-xs text-mauve">Mínimo: {producto.stockMinimo}</p>
           </div>
           <div className="p-4">
-            <p className="eyebrow">Stock Físico Total</p>
-            <p className="mt-1 font-editorial text-3xl font-semibold text-ink tabular-nums">
+            <p className="text-sm font-medium text-mauve">Stock Físico Total</p>
+            <p className="mt-1 text-2xl font-semibold text-ink tabular-nums">
               {producto.stockTotal}
             </p>
             <p className="text-xs text-mauve">
@@ -227,8 +227,8 @@ export function ProductoLotesPage() {
             </p>
           </div>
           <div className="p-4">
-            <p className="eyebrow">Precio Sugerido</p>
-            <p className="mt-1 font-editorial text-3xl font-semibold text-ink tabular-nums">
+            <p className="text-sm font-medium text-mauve">Precio Sugerido</p>
+            <p className="mt-1 text-2xl font-semibold text-ink tabular-nums">
               {formatearMoneda(producto.precioVentaSugerido)}
             </p>
             <p className="text-xs text-mauve">
@@ -236,7 +236,7 @@ export function ProductoLotesPage() {
             </p>
           </div>
           <div className="p-4">
-            <p className="eyebrow">Umbrales propios</p>
+            <p className="text-sm font-medium text-mauve">Umbrales propios</p>
             <p className="mt-1 text-sm font-semibold text-ink">
               {producto.esPerecedero
                 ? `Prev: ${producto.diasAlertaPreventiva ?? 'Global'} d · Urg: ${producto.diasAdvertenciaUrgencia ?? 'Global'} d`
@@ -289,10 +289,10 @@ export function ProductoLotesPage() {
           accion={<Button onClick={abrirRecepcion}>Recibir primer lote</Button>}
         />
       ) : (
-        <div className="overflow-x-auto border-y border-hairline bg-white/45">
+        <div className="overflow-x-auto rounded-xl border border-hairline bg-white shadow-xs">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-hairline bg-silk/40 text-xs uppercase tracking-wider text-mauve">
+              <tr className="border-b border-hairline bg-cotton text-xs font-medium text-mauve">
                 <th className="px-4 py-3 font-semibold">Código Lote</th>
                 <th className="px-4 py-3 font-semibold">Semáforo</th>
                 <th className="px-4 py-3 font-semibold">Vencimiento</th>
@@ -306,7 +306,7 @@ export function ProductoLotesPage() {
               {(lotesQuery.data ?? []).map((lote) => {
                 const esUrgencia = lote.codigoEstadoAlerta === 'URGENCIA';
                 return (
-                  <tr key={lote.idLoteProducto} className="transition-colors hover:bg-silk/25">
+                  <tr key={lote.idLoteProducto} className="transition-colors hover:bg-cotton">
                     <td className="px-4 py-3">
                       <code className="font-semibold text-ink">{lote.codigoLote}</code>
                       <p className="text-xs text-mauve">
@@ -342,7 +342,7 @@ export function ProductoLotesPage() {
                             {formatearPorcentaje(lote.porcentajeDescuentoUrgencia)}
                           </Badge>
                           {lote.idUsuarioAutorizaDescuento ? (
-                            <p className="mt-0.5 text-[11px] text-mauve">
+                            <p className="mt-0.5 text-xs text-mauve">
                               Autorizó ID {lote.idUsuarioAutorizaDescuento}
                             </p>
                           ) : null}

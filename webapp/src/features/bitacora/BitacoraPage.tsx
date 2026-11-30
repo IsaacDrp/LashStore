@@ -73,18 +73,17 @@ export function BitacoraPage() {
         acciones={
           <Button
             variant="outline"
-            size="sm"
             onClick={() => setFiltros(FILTROS_INICIALES)}
           >
-            <RotateCcw className="h-3.5 w-3.5" /> Limpiar filtros
+            <RotateCcw className="h-4 w-4" /> Limpiar filtros
           </Button>
         }
       />
 
       {/* Filtros */}
-      <div className="grid gap-3 rounded-2xl border border-hairline bg-white/55 p-4 sm:grid-cols-2 lg:grid-cols-6">
+      <div className="grid gap-3 rounded-xl border border-hairline bg-white shadow-xs p-4 sm:grid-cols-2 lg:grid-cols-6">
         <div>
-          <label className="mb-1 block text-[11px] font-semibold text-mauve" htmlFor="bit-modulo">
+          <label className="mb-1 block text-xs font-semibold text-mauve" htmlFor="bit-modulo">
             Módulo
           </label>
           <NativeSelect
@@ -102,7 +101,7 @@ export function BitacoraPage() {
         </div>
 
         <div>
-          <label className="mb-1 block text-[11px] font-semibold text-mauve" htmlFor="bit-usuario">
+          <label className="mb-1 block text-xs font-semibold text-mauve" htmlFor="bit-usuario">
             Usuario
           </label>
           <NativeSelect
@@ -122,7 +121,7 @@ export function BitacoraPage() {
         </div>
 
         <div>
-          <label className="mb-1 block text-[11px] font-semibold text-mauve" htmlFor="bit-accion">
+          <label className="mb-1 block text-xs font-semibold text-mauve" htmlFor="bit-accion">
             Acción
           </label>
           <Input
@@ -134,7 +133,7 @@ export function BitacoraPage() {
         </div>
 
         <div>
-          <label className="mb-1 block text-[11px] font-semibold text-mauve" htmlFor="bit-entidad">
+          <label className="mb-1 block text-xs font-semibold text-mauve" htmlFor="bit-entidad">
             Entidad
           </label>
           <Input
@@ -146,7 +145,7 @@ export function BitacoraPage() {
         </div>
 
         <div>
-          <label className="mb-1 block text-[11px] font-semibold text-mauve" htmlFor="bit-desde">
+          <label className="mb-1 block text-xs font-semibold text-mauve" htmlFor="bit-desde">
             Desde
           </label>
           <Input
@@ -158,7 +157,7 @@ export function BitacoraPage() {
         </div>
 
         <div>
-          <label className="mb-1 block text-[11px] font-semibold text-mauve" htmlFor="bit-hasta">
+          <label className="mb-1 block text-xs font-semibold text-mauve" htmlFor="bit-hasta">
             Hasta
           </label>
           <Input
@@ -182,10 +181,10 @@ export function BitacoraPage() {
         />
       ) : (
         <>
-          <div className="overflow-x-auto border-y border-hairline bg-white/45">
+          <div className="overflow-x-auto rounded-xl border border-hairline bg-white shadow-xs">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-hairline bg-silk/40 text-xs uppercase tracking-wider text-mauve">
+                <tr className="border-b border-hairline bg-cotton text-xs font-medium text-mauve">
                   <th className="px-4 py-3 font-semibold">Fecha</th>
                   <th className="px-4 py-3 font-semibold">Módulo</th>
                   <th className="px-4 py-3 font-semibold">Acción</th>
@@ -196,7 +195,7 @@ export function BitacoraPage() {
               </thead>
               <tbody className="divide-y divide-hairline">
                 {pagina.contenido.map((ev) => (
-                  <tr key={ev.idBitacoraAuditoria} className="hover:bg-silk/25">
+                  <tr key={ev.idBitacoraAuditoria} className="hover:bg-cotton">
                     <td className="whitespace-nowrap px-4 py-3 text-xs text-mauve tabular-nums">
                       {formatearFechaHora(ev.fechaEvento)}
                     </td>
@@ -215,7 +214,7 @@ export function BitacoraPage() {
                         {ev.usernameUsuario ?? (ev.idUsuario ? `ID ${ev.idUsuario}` : 'Sistema')}
                       </p>
                       {ev.usernameAutorizador ? (
-                        <p className="text-[11px]">Autorizó: {ev.usernameAutorizador}</p>
+                        <p className="text-xs">Autorizó: {ev.usernameAutorizador}</p>
                       ) : null}
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -298,13 +297,13 @@ export function BitacoraPage() {
 
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
-                  <p className="eyebrow mb-1.5">Valor Anterior</p>
+                  <p className="mb-1.5 text-sm font-semibold text-ink">Valor Anterior</p>
                   <pre className="max-h-72 overflow-auto rounded-xl border border-hairline bg-silk/40 p-3 text-xs text-ink">
                     {formatearJsonLegible(eventoDetalle.valorAnterior)}
                   </pre>
                 </div>
                 <div>
-                  <p className="eyebrow mb-1.5">Valor Nuevo</p>
+                  <p className="mb-1.5 text-sm font-semibold text-ink">Valor Nuevo</p>
                   <pre className="max-h-72 overflow-auto rounded-xl border border-hairline bg-semaforo-normal-bg/50 p-3 text-xs text-ink">
                     {formatearJsonLegible(eventoDetalle.valorNuevo)}
                   </pre>

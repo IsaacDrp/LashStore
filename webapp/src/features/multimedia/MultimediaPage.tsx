@@ -106,18 +106,17 @@ export function MultimediaPage() {
             e.preventDefault();
             if (archivo) subirMutation.mutate();
           }}
-          className="space-y-4 rounded-2xl border border-hairline bg-white/55 p-6"
+          className="space-y-4 rounded-xl border border-hairline bg-white shadow-xs p-6"
         >
           <div>
-            <p className="eyebrow">Cargar Fotografía</p>
-            <h2 className="mt-1 font-editorial text-2xl font-semibold text-ink">
+            <h2 className="font-editorial text-2xl font-semibold text-ink">
               Subir a Garage S3
             </h2>
           </div>
 
           <label
             htmlFor="input-multimedia"
-            className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-hairline bg-silk/30 px-6 py-8 text-center transition-colors hover:bg-silk/55"
+            className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-hairline bg-silk/30 px-6 py-8 text-center transition-colors hover:bg-silk/55"
           >
             <Camera className="h-8 w-8 text-mauve" />
             <p className="mt-2 text-sm font-medium text-ink">
@@ -139,8 +138,8 @@ export function MultimediaPage() {
           </label>
 
           {previewLocal ? (
-            <div className="overflow-hidden rounded-xl border border-hairline bg-white/70 p-2">
-              <p className="mb-1 text-[11px] font-medium text-mauve">Vista previa local:</p>
+            <div className="overflow-hidden rounded-xl border border-hairline bg-white p-2">
+              <p className="mb-1 text-xs font-medium text-mauve">Vista previa local:</p>
               <img
                 src={previewLocal}
                 alt="Vista previa local"
@@ -193,10 +192,9 @@ export function MultimediaPage() {
         </form>
 
         {/* Resultado devuelto por backend + preview WebP imgproxy */}
-        <div className="space-y-4 rounded-2xl border border-hairline bg-white/55 p-6">
+        <div className="space-y-4 rounded-xl border border-hairline bg-white shadow-xs p-6">
           <div>
-            <p className="eyebrow">Resultado imgproxy + S3</p>
-            <h2 className="mt-1 font-editorial text-2xl font-semibold text-ink">
+            <h2 className="font-editorial text-2xl font-semibold text-ink">
               Previsualización WebP
             </h2>
           </div>
@@ -228,7 +226,7 @@ export function MultimediaPage() {
 
                 <div>
                   <p className="text-mauve">Object Key</p>
-                  <code className="mt-0.5 block break-all rounded-lg bg-silk/50 px-2.5 py-1.5 text-[11px] text-ink">
+                  <code className="mt-0.5 block break-all rounded-lg bg-silk/50 px-2.5 py-1.5 text-xs text-ink">
                     {resultado.objectKey}
                   </code>
                 </div>
@@ -239,7 +237,7 @@ export function MultimediaPage() {
                     <button
                       type="button"
                       onClick={copiarHash}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-ruby hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-ruby hover:underline cursor-pointer"
                     >
                       {copiado ? (
                         <>
@@ -252,7 +250,7 @@ export function MultimediaPage() {
                       )}
                     </button>
                   </div>
-                  <code className="mt-0.5 block break-all rounded-lg bg-silk/50 px-2.5 py-1.5 text-[11px] text-ink">
+                  <code className="mt-0.5 block break-all rounded-lg bg-silk/50 px-2.5 py-1.5 text-xs text-ink">
                     {resultado.hashSha256}
                   </code>
                 </div>

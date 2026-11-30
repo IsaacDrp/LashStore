@@ -52,7 +52,7 @@ export function ParametroRowEditor({
           {parametro.descripcion ? (
             <p className="mt-1 text-xs text-mauve">{parametro.descripcion}</p>
           ) : null}
-          <p className="mt-1 text-[11px] text-mauve/80">
+          <p className="mt-1 text-xs text-mauve/80">
             Defecto: <span className="font-medium text-ink">{parametro.valorDefecto}</span>
             {parametro.rangoValido ? ` · Rango: ${parametro.rangoValido}` : ''}
           </p>
@@ -189,8 +189,8 @@ export function ConfiguracionContextualDrawer({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          <SlidersHorizontal className="h-3.5 w-3.5 text-mauve" />
+        <Button variant="outline">
+          <SlidersHorizontal className="h-4 w-4 text-mauve" />
           <span>{triggerLabel}</span>
         </Button>
       </DialogTrigger>

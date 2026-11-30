@@ -15,8 +15,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   UserCheck,
-  Wifi,
-  WifiOff,
 } from 'lucide-react';
 import { useActiveUser } from '@/app/ActiveUserContext';
 import { LashEmblem } from '@/components/shared/LashEmblem';
@@ -80,7 +78,7 @@ export function AppShell() {
       {NAV_GROUPS.map((grupo) => (
         <div key={grupo.titulo}>
           {!compacto ? (
-            <p className="eyebrow px-3 pb-1.5 text-[10px]">{grupo.titulo}</p>
+            <p className="px-3 pb-1.5 text-xs font-medium text-mauve-soft">{grupo.titulo}</p>
           ) : (
             <div className="mx-2 mb-2 border-t border-hairline/70" />
           )}
@@ -96,11 +94,11 @@ export function AppShell() {
                     title={compacto ? item.label : undefined}
                     className={({ isActive }) =>
                       cn(
-                        'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors',
+                        'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                         compacto && 'justify-center px-2',
                         isActive
-                          ? 'bg-ruby/10 text-ruby-dark ring-1 ring-ruby/20'
-                          : 'text-ink/80 hover:bg-silk/70 hover:text-ink',
+                          ? 'bg-silk font-semibold text-ruby-dark'
+                          : 'text-ink/75 hover:bg-cotton hover:text-ink',
                       )
                     }
                   >
@@ -117,11 +115,11 @@ export function AppShell() {
   );
 
   return (
-    <div className="editorial-canvas flex min-h-screen text-ink">
+    <div className="flex min-h-screen bg-cotton text-ink">
       {/* Sidebar escritorio */}
       <aside
         className={cn(
-          'no-print hidden border-r border-hairline bg-cotton/85 backdrop-blur-sm transition-all duration-200 lg:flex lg:flex-col',
+          'no-print hidden border-r border-hairline bg-white transition-all duration-200 lg:flex lg:flex-col',
           sidebarColapsada ? 'lg:w-[74px]' : 'lg:w-64',
         )}
       >
@@ -133,9 +131,7 @@ export function AppShell() {
                 <p className="font-editorial text-xl font-semibold italic tracking-tight text-ink">
                   Lash Store
                 </p>
-                <p className="text-[10px] uppercase tracking-[0.22em] text-mauve">
-                  LSSPVI · Texcoco
-                </p>
+                <p className="text-xs text-mauve">Texcoco</p>
               </div>
             ) : null}
           </div>
@@ -153,8 +149,8 @@ export function AppShell() {
 
         {renderNavLinks(sidebarColapsada)}
 
-        <div className="border-t border-hairline p-3">
-          {sidebarColapsada ? (
+        {sidebarColapsada ? (
+          <div className="border-t border-hairline p-3">
             <button
               type="button"
               onClick={() => setSidebarColapsada(false)}
@@ -163,12 +159,8 @@ export function AppShell() {
             >
               <PanelLeftOpen className="h-4 w-4" />
             </button>
-          ) : (
-            <p className="text-center text-[10px] uppercase tracking-[0.2em] text-mauve">
-              Belleza · Estilo · Confianza
-            </p>
-          )}
-        </div>
+          </div>
+        ) : null}
       </aside>
 
       {/* Drawer móvil */}
@@ -178,7 +170,7 @@ export function AppShell() {
             className="fixed inset-0 bg-ink/35 backdrop-blur-[2px]"
             onClick={() => setDrawerMovilAbierto(false)}
           />
-          <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-hairline bg-cotton shadow-xl">
+          <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-hairline bg-white shadow-xl">
             <div className="flex h-16 items-center justify-between border-b border-hairline px-4">
               <div className="flex items-center gap-2.5">
                 <LashEmblem width={42} height={21} className="text-ink" />
@@ -186,7 +178,7 @@ export function AppShell() {
                   <p className="font-editorial text-xl font-semibold italic text-ink">
                     Lash Store
                   </p>
-                  <p className="text-[10px] uppercase tracking-[0.2em] text-mauve">LSSPVI</p>
+                  <p className="text-xs text-mauve">Texcoco</p>
                 </div>
               </div>
               <button
@@ -205,7 +197,7 @@ export function AppShell() {
 
       {/* Contenido principal */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-hairline bg-cotton/90 px-4 backdrop-blur-md sm:px-6">
+        <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-hairline bg-white/80 px-4 backdrop-blur-md sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -221,18 +213,22 @@ export function AppShell() {
             </div>
             <div
               className={cn(
-                'hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium sm:inline-flex',
-                backendUp
-                  ? 'border-semaforo-normal/25 bg-semaforo-normal-bg text-semaforo-normal'
-                  : 'border-semaforo-retiro/30 bg-semaforo-retiro-bg text-semaforo-retiro',
+                'hidden items-center gap-2 text-xs font-medium sm:inline-flex',
+                backendUp || healthQuery.isLoading ? 'text-mauve' : 'text-semaforo-retiro',
               )}
               title="Estado de conexión con /actuator/health"
             >
-              {backendUp ? (
-                <Wifi className="h-3.5 w-3.5" />
-              ) : (
-                <WifiOff className="h-3.5 w-3.5" />
-              )}
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'h-2 w-2 rounded-full',
+                  healthQuery.isLoading
+                    ? 'bg-mauve-soft'
+                    : backendUp
+                      ? 'bg-semaforo-normal'
+                      : 'bg-semaforo-retiro',
+                )}
+              />
               <span>
                 {healthQuery.isLoading
                   ? 'Verificando API...'
@@ -257,11 +253,12 @@ export function AppShell() {
               aria-label="Usuario operativo activo"
               value={usuarioActivo.idUsuario}
               onChange={(e) => seleccionarUsuario(Number(e.target.value))}
-              className="h-8 w-48 text-xs sm:w-64"
+              wrapperClassName="w-44 sm:w-56"
+              className="h-8 text-xs"
             >
               {usuarios.map((u) => (
                 <option key={u.idUsuario} value={u.idUsuario}>
-                  {u.username} · {u.etiquetaRol} (ID {u.idUsuario})
+                  {u.username} · {u.etiquetaRol}
                 </option>
               ))}
             </NativeSelect>

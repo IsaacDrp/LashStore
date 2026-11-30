@@ -46,7 +46,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             key={toast.id}
             role="status"
             className={cn(
-              'flex items-start gap-3 rounded-xl border bg-cotton/95 px-4 py-3 shadow-lg backdrop-blur-sm',
+              'flex items-start gap-3 rounded-xl border bg-white px-4 py-3 shadow-lg',
               toast.tone === 'success' && 'border-semaforo-normal/35',
               toast.tone === 'error' && 'border-semaforo-retiro/45',
               toast.tone === 'info' && 'border-hairline',

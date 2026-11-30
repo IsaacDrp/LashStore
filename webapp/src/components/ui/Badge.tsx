@@ -7,9 +7,9 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        neutral: 'border-hairline bg-silk/70 text-ink',
-        mauve: 'border-hairline bg-white/75 text-mauve',
-        ruby: 'border-ruby/25 bg-semaforo-retiro-bg text-ruby-dark',
+        neutral: 'border-hairline bg-cotton text-ink',
+        mauve: 'border-hairline bg-white text-mauve',
+        ruby: 'border-ruby/20 bg-silk text-ruby-dark',
         success: 'border-semaforo-normal/25 bg-semaforo-normal-bg text-semaforo-normal',
         warning: 'border-semaforo-preventiva/25 bg-semaforo-preventiva-bg text-semaforo-preventiva',
         urgency: 'border-semaforo-urgencia/25 bg-semaforo-urgencia-bg text-semaforo-urgencia',

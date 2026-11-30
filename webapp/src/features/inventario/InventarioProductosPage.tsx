@@ -134,7 +134,7 @@ export function InventarioProductosPage() {
         <div
           role="tablist"
           aria-label="Modo de vista de inventario"
-          className="inline-flex rounded-xl border border-hairline bg-silk/50 p-1"
+          className="inline-flex rounded-lg bg-hairline/70 p-1"
         >
           <button
             type="button"
@@ -142,9 +142,9 @@ export function InventarioProductosPage() {
             aria-selected={modo === 'vendible'}
             onClick={() => setModo('vendible')}
             className={cn(
-              'rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer',
+              'rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors cursor-pointer',
               modo === 'vendible'
-                ? 'bg-cotton text-ink shadow-xs'
+                ? 'bg-white text-ink shadow-xs'
                 : 'text-mauve hover:text-ink',
             )}
           >
@@ -156,9 +156,9 @@ export function InventarioProductosPage() {
             aria-selected={modo === 'admin'}
             onClick={() => setModo('admin')}
             className={cn(
-              'rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer',
+              'rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors cursor-pointer',
               modo === 'admin'
-                ? 'bg-cotton text-ink shadow-xs'
+                ? 'bg-white text-ink shadow-xs'
                 : 'text-mauve hover:text-ink',
             )}
           >
@@ -198,10 +198,10 @@ export function InventarioProductosPage() {
               descripcion="No se encontraron productos que coincidan con tu búsqueda."
             />
           ) : (
-            <div className="overflow-x-auto border-y border-hairline bg-white/45">
+            <div className="overflow-x-auto rounded-xl border border-hairline bg-white shadow-xs">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-hairline bg-silk/40 text-xs uppercase tracking-wider text-mauve">
+                  <tr className="border-b border-hairline bg-cotton text-xs font-medium text-mauve">
                     <th className="px-4 py-3 font-semibold">Producto</th>
                     <th className="px-4 py-3 font-semibold">Rotación</th>
                     <th className="px-4 py-3 font-semibold">Stock Vendible</th>
@@ -212,7 +212,7 @@ export function InventarioProductosPage() {
                 </thead>
                 <tbody className="divide-y divide-hairline">
                   {vendiblesFiltrados.map((prod) => (
-                    <tr key={prod.idProducto} className="transition-colors hover:bg-silk/25">
+                    <tr key={prod.idProducto} className="transition-colors hover:bg-cotton">
                       <td className="px-4 py-3">
                         <p className="font-medium text-ink">{prod.nombre}</p>
                         <p className="text-xs text-mauve tabular-nums">{prod.codigoBarras}</p>
@@ -311,10 +311,10 @@ export function InventarioProductosPage() {
               accion={<Button onClick={abrirNuevo}>Nuevo producto</Button>}
             />
           ) : (
-            <div className="overflow-x-auto border-y border-hairline bg-white/45">
+            <div className="overflow-x-auto rounded-xl border border-hairline bg-white shadow-xs">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-hairline bg-silk/40 text-xs uppercase tracking-wider text-mauve">
+                  <tr className="border-b border-hairline bg-cotton text-xs font-medium text-mauve">
                     <th className="px-4 py-3 font-semibold">Producto</th>
                     <th className="px-4 py-3 font-semibold">Categoría / Marca</th>
                     <th className="px-4 py-3 text-right font-semibold">Compra / Venta</th>
@@ -325,7 +325,7 @@ export function InventarioProductosPage() {
                 </thead>
                 <tbody className="divide-y divide-hairline">
                   {adminFiltrados.map((prod) => (
-                    <tr key={prod.idProducto} className="transition-colors hover:bg-silk/25">
+                    <tr key={prod.idProducto} className="transition-colors hover:bg-cotton">
                       <td className="px-4 py-3">
                         <p className="font-medium text-ink">{prod.nombre}</p>
                         <p className="text-xs text-mauve tabular-nums">

@@ -4,27 +4,34 @@
   --font-serif: "Cormorant Garamond", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 
-  /* Identidad Visual Oficial Lash Store Texcoco */
-  --color-cotton: #FAF5F6;
+  /* Escala tipográfica: el texto pequeño mínimo es 13px (legible en mostrador) */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.15rem;
+
+  /* Identidad Visual Lash Store Texcoco: el rosa queda para acentos */
+  --color-cotton: #FAF7F7;
   --color-alabaster: #FAF6F5;
-  --color-silk: #F5E4E8;
+  --color-silk: #F7E9EC;
   --color-travertine: #F6E0DA;
   --color-ink: #22191C;
-  --color-mauve: #8C5E6B;
-  --color-mauve-soft: #966574;
-  --color-hairline: #D8BDC5;
+  /* Neutros cálidos para texto secundario y bordes */
+  --color-mauve: #6E6165;
+  --color-mauve-soft: #8C7F83;
+  --color-hairline: #EAE3E5;
+  --color-line-strong: #DCD2D5;
   --color-ruby: #C91858;
   --color-ruby-dark: #9E1144;
 
-  /* Semáforo Comercial de Frescura (4 estados) */
+  /* Semáforo Comercial de Frescura (4 estados).
+     Retiro usa un rojo puro para no confundirse con el rubí de marca. */
   --color-semaforo-normal: #2D6A4F;
   --color-semaforo-normal-bg: #EAF4EF;
   --color-semaforo-preventiva: #B45309;
   --color-semaforo-preventiva-bg: #FEF4E6;
   --color-semaforo-urgencia: #C2410C;
   --color-semaforo-urgencia-bg: #FDEEE7;
-  --color-semaforo-retiro: #C81856;
-  --color-semaforo-retiro-bg: #FCE9F0;
+  --color-semaforo-retiro: #B42318;
+  --color-semaforo-retiro-bg: #FEF3F2;
 }
 
 @layer base {
@@ -34,37 +41,23 @@
     color: var(--color-ink);
   }
 
-  h1, h2, .font-editorial {
+  h1, h2, h3, .font-editorial {
     font-family: var(--font-serif);
+    /* Cormorant usa números de estilo antiguo por defecto ("0" parece "o") */
+    font-variant-numeric: lining-nums;
   }
 }
 
-/* Lienzo editorial con luz natural difusa */
-.editorial-canvas {
-  background-color: #FAF5F6;
-  background-image:
-    radial-gradient(ellipse 80% 50% at 12% 8%, rgba(255, 255, 255, 0.9) 0%, transparent 65%),
-    radial-gradient(ellipse 70% 55% at 92% 18%, rgba(245, 228, 232, 0.55) 0%, transparent 70%),
-    radial-gradient(ellipse 75% 50% at 45% 96%, rgba(246, 224, 218, 0.45) 0%, transparent 65%);
-}
-
-/* Botón / Pill Rubí Satinado */
-.satin-ruby {
-  background: linear-gradient(135deg, #C91858 0%, #9E1144 100%);
-  box-shadow: 0 8px 20px -6px rgba(175, 20, 75, 0.4);
-}
-.satin-ruby:hover:not(:disabled) {
-  background: linear-gradient(135deg, #B7144F 0%, #890E3A 100%);
-}
-
-/* Ceja superior editorial (eyebrow) */
-.eyebrow {
-  font-family: var(--font-sans);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--color-mauve);
+@layer components {
+  /* Ceja superior editorial: solo en el encabezado de cada página */
+  .eyebrow {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-ruby-dark);
+  }
 }
 
 /* Impresión limpia de ticket POS */

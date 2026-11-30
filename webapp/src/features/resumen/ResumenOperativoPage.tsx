@@ -64,10 +64,10 @@ export function ResumenOperativoPage() {
       {catalogoQuery.isError ? <ApiErrorAlert error={catalogoQuery.error} /> : null}
 
       {/* Métricas editoriales separadas por filetes finos */}
-      <section className="grid grid-cols-1 divide-y divide-hairline border-y border-hairline bg-white/45 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+      <section className="grid grid-cols-1 divide-y divide-hairline overflow-hidden rounded-xl border border-hairline bg-white shadow-xs sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
         <div className="p-5">
-          <p className="eyebrow">Catálogo Activo</p>
-          <p className="mt-2 font-editorial text-4xl font-semibold text-ink tabular-nums">
+          <p className="text-sm font-medium text-mauve">Catálogo Activo</p>
+          <p className="mt-2 text-3xl font-semibold text-ink tabular-nums">
             {catalogoQuery.isLoading ? '—' : totalVendibles}
           </p>
           <p className="mt-1 text-xs text-mauve">Productos listos para mostrador</p>
@@ -75,10 +75,10 @@ export function ResumenOperativoPage() {
 
         <div className="p-5">
           <div className="flex items-center justify-between">
-            <p className="eyebrow">Stock Vendible Bajo</p>
+            <p className="text-sm font-medium text-mauve">Stock Vendible Bajo</p>
             <AlertTriangle className="h-4 w-4 text-semaforo-preventiva" />
           </div>
-          <p className="mt-2 font-editorial text-4xl font-semibold text-semaforo-preventiva tabular-nums">
+          <p className="mt-2 text-3xl font-semibold text-semaforo-preventiva tabular-nums">
             {catalogoQuery.isLoading ? '—' : conStockBajo.length}
           </p>
           <p className="mt-1 text-xs text-mauve">En o debajo de su mínimo configurado</p>
@@ -86,10 +86,10 @@ export function ResumenOperativoPage() {
 
         <div className="p-5">
           <div className="flex items-center justify-between">
-            <p className="eyebrow">Lotes en Urgencia</p>
+            <p className="text-sm font-medium text-mauve">Lotes en Urgencia</p>
             <Flame className="h-4 w-4 text-semaforo-urgencia" />
           </div>
-          <p className="mt-2 font-editorial text-4xl font-semibold text-semaforo-urgencia tabular-nums">
+          <p className="mt-2 text-3xl font-semibold text-semaforo-urgencia tabular-nums">
             {catalogoQuery.isLoading ? '—' : conLoteUrgencia.length}
           </p>
           <p className="mt-1 text-xs text-mauve">
@@ -99,10 +99,10 @@ export function ResumenOperativoPage() {
 
         <div className="p-5">
           <div className="flex items-center justify-between">
-            <p className="eyebrow">Bloqueados en Retiro</p>
+            <p className="text-sm font-medium text-mauve">Bloqueados en Retiro</p>
             <Ban className="h-4 w-4 text-semaforo-retiro" />
           </div>
-          <p className="mt-2 font-editorial text-4xl font-semibold text-semaforo-retiro tabular-nums">
+          <p className="mt-2 text-3xl font-semibold text-semaforo-retiro tabular-nums">
             {catalogoQuery.isLoading ? '—' : conBloqueadoRetiro.length}
           </p>
           <p className="mt-1 text-xs text-mauve">Excluidos automáticamente de venta</p>
@@ -112,9 +112,8 @@ export function ResumenOperativoPage() {
       {/* Productos prioritarios de atención */}
       <section className="grid gap-8 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <div className="flex items-center justify-between border-b border-hairline pb-3">
+          <div className="mb-3 flex items-end justify-between">
             <div>
-              <p className="eyebrow">Semáforo de Frescura</p>
               <h2 className="font-editorial text-2xl font-semibold text-ink">
                 Productos con atención prioritaria
               </h2>
@@ -128,15 +127,15 @@ export function ResumenOperativoPage() {
           </div>
 
           {catalogoQuery.isLoading ? (
-            <p className="py-8 text-sm text-mauve">Cargando estado del inventario...</p>
+            <p className="rounded-xl border border-hairline bg-white px-5 py-8 text-sm text-mauve shadow-xs">Cargando estado del inventario...</p>
           ) : productos.length === 0 ? (
-            <p className="py-8 text-sm text-mauve">No hay productos registrados todavía.</p>
+            <p className="rounded-xl border border-hairline bg-white px-5 py-8 text-sm text-mauve shadow-xs">No hay productos registrados todavía.</p>
           ) : (
-            <div className="divide-y divide-hairline">
+            <div className="divide-y divide-hairline overflow-hidden rounded-xl border border-hairline bg-white shadow-xs">
               {productos.slice(0, 6).map((prod) => (
                 <div
                   key={prod.idProducto}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3.5"
+                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -184,18 +183,17 @@ export function ResumenOperativoPage() {
         </div>
 
         {/* Accesos directos */}
-        <div className="space-y-4">
-          <div className="border-b border-hairline pb-3">
-            <p className="eyebrow">Accesos Rápidos</p>
+        <div>
+          <div className="mb-3">
             <h2 className="font-editorial text-2xl font-semibold text-ink">
               Estaciones de trabajo
             </h2>
           </div>
 
-          <div className="divide-y divide-hairline border-b border-hairline">
+          <div className="divide-y divide-hairline overflow-hidden rounded-xl border border-hairline bg-white shadow-xs">
             <Link
               to="/pos"
-              className="flex items-center justify-between py-3.5 transition-colors hover:text-ruby"
+              className="flex items-center justify-between px-5 py-3.5 transition-colors hover:bg-cotton hover:text-ruby"
             >
               <div>
                 <p className="text-sm font-semibold">Mostrador y Cobro (POS)</p>
@@ -208,7 +206,7 @@ export function ResumenOperativoPage() {
 
             <Link
               to="/inventario/productos"
-              className="flex items-center justify-between py-3.5 transition-colors hover:text-ruby"
+              className="flex items-center justify-between px-5 py-3.5 transition-colors hover:bg-cotton hover:text-ruby"
             >
               <div>
                 <p className="text-sm font-semibold">Recepción de Lotes y Frescura</p>
@@ -221,7 +219,7 @@ export function ResumenOperativoPage() {
 
             <Link
               to="/configuracion"
-              className="flex items-center justify-between py-3.5 transition-colors hover:text-ruby"
+              className="flex items-center justify-between px-5 py-3.5 transition-colors hover:bg-cotton hover:text-ruby"
             >
               <div className="flex items-center gap-2">
                 <SlidersHorizontal className="h-4 w-4 text-mauve" />

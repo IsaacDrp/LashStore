@@ -157,17 +157,17 @@ export function ConfiguracionPage() {
       {modulosQuery.isError ? <ApiErrorAlert error={modulosQuery.error} /> : null}
 
       {/* Pestañas por módulo */}
-      <div className="flex flex-wrap gap-1.5 border-b border-hairline pb-3">
+      <div className="flex flex-wrap gap-1.5">
         {(modulosQuery.data ?? []).map((mod) => (
           <button
             key={mod.codigo}
             type="button"
             onClick={() => setModuloActivo(mod.codigo)}
             className={cn(
-              'rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer',
+              'rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors cursor-pointer',
               moduloActivo === mod.codigo
-                ? 'border-ruby/30 bg-ruby/10 text-ruby-dark'
-                : 'border-hairline bg-white/55 text-mauve hover:bg-silk/60 hover:text-ink',
+                ? 'border-ruby/20 bg-silk text-ruby-dark'
+                : 'border-hairline bg-white text-mauve hover:bg-cotton hover:text-ink',
             )}
           >
             {mod.nombre}
@@ -176,14 +176,14 @@ export function ConfiguracionPage() {
       </div>
 
       {/* Parámetros del módulo seleccionado */}
-      <section className="rounded-2xl border border-hairline bg-white/55 p-6">
+      <section className="rounded-xl border border-hairline bg-white shadow-xs p-6">
         {moduloActual ? (
           <div className="border-b border-hairline pb-4">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="eyebrow">Módulo {moduloActual.codigo}</p>
+              <p className="text-sm font-medium text-mauve">Módulo {moduloActual.codigo}</p>
               <Badge variant="mauve">{moduloActual.rutaVista}</Badge>
             </div>
-            <h2 className="mt-1 font-editorial text-2xl font-semibold text-ink">
+            <h2 className="font-editorial text-2xl font-semibold text-ink">
               {moduloActual.nombre}
             </h2>
             {moduloActual.descripcion ? (
@@ -214,11 +214,10 @@ export function ConfiguracionPage() {
       </section>
 
       {/* Sección Scheduler del Semáforo */}
-      <section className="rounded-2xl border border-hairline bg-white/55 p-6">
+      <section className="rounded-xl border border-hairline bg-white shadow-xs p-6">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline pb-4">
           <div>
-            <p className="eyebrow">Motor Híbrido Temporal · RNF-02 / RNF-06</p>
-            <h2 className="mt-1 font-editorial text-2xl font-semibold text-ink">
+            <h2 className="font-editorial text-2xl font-semibold text-ink">
               Scheduler del Semáforo de Caducidad
             </h2>
             <p className="mt-0.5 text-xs text-mauve">
@@ -275,7 +274,7 @@ export function ConfiguracionPage() {
                   onChange={(e) => setCronInput(e.target.value)}
                   placeholder="0 0/15 * * * *"
                 />
-                <p className="mt-1 text-[11px] text-mauve">
+                <p className="mt-1 text-xs text-mauve">
                   Defecto: <code>{schedulerQuery.data.expresionDefecto}</code>
                 </p>
               </div>

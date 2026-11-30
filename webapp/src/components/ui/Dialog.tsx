@@ -25,9 +25,9 @@ export function DialogContent({
       <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-ink/35 backdrop-blur-[2px]" />
       <DialogPrimitive.Content
         className={cn(
-          'fixed z-50 bg-cotton border-hairline text-ink shadow-xl focus:outline-none',
+          'fixed z-50 bg-white border-hairline text-ink shadow-xl focus:outline-none',
           side === 'center'
-            ? 'left-1/2 top-1/2 max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border p-6'
+            ? 'left-1/2 top-1/2 max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border p-6'
             : 'right-0 top-0 flex h-full w-full max-w-lg flex-col border-l p-6 overflow-y-auto',
           className,
         )}
@@ -38,7 +38,7 @@ export function DialogContent({
               {title}
             </DialogPrimitive.Title>
             {description ? (
-              <DialogPrimitive.Description className="mt-1 text-xs text-mauve">
+              <DialogPrimitive.Description className="mt-1 text-sm text-mauve">
                 {description}
               </DialogPrimitive.Description>
             ) : null}

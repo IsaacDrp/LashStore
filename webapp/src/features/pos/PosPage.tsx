@@ -228,7 +228,7 @@ export function PosPage() {
 
       {/* Aviso útil si el operador activo no tiene sesión de caja abierta semilla */}
       {!usuarioActivo.tieneCajaAbiertaSemilla ? (
-        <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-xl border border-semaforo-preventiva/35 bg-semaforo-preventiva-bg/70 px-4 py-3 text-xs text-ink">
+        <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-xl border border-semaforo-preventiva/25 bg-semaforo-preventiva-bg px-4 py-3 text-sm text-ink">
           <div className="flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0 text-semaforo-preventiva" />
             <span>
@@ -243,13 +243,13 @@ export function PosPage() {
       ) : null}
 
       {/* Tabs Venta directa / Consulta por folio */}
-      <div className="no-print inline-flex rounded-xl border border-hairline bg-silk/50 p-1">
+      <div className="no-print inline-flex rounded-lg bg-hairline/70 p-1">
         <button
           type="button"
           onClick={() => setTab('venta')}
           className={cn(
-            'inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer',
-            tab === 'venta' ? 'bg-cotton text-ink shadow-xs' : 'text-mauve hover:text-ink',
+            'inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors cursor-pointer',
+            tab === 'venta' ? 'bg-white text-ink shadow-xs' : 'text-mauve hover:text-ink',
           )}
         >
           <ShoppingBag className="h-3.5 w-3.5" /> Venta Directa
@@ -258,8 +258,8 @@ export function PosPage() {
           type="button"
           onClick={() => setTab('folio')}
           className={cn(
-            'inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer',
-            tab === 'folio' ? 'bg-cotton text-ink shadow-xs' : 'text-mauve hover:text-ink',
+            'inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors cursor-pointer',
+            tab === 'folio' ? 'bg-white text-ink shadow-xs' : 'text-mauve hover:text-ink',
           )}
         >
           <Receipt className="h-3.5 w-3.5" /> Consultar Folio
@@ -305,7 +305,7 @@ export function PosPage() {
 
             {catalogoQuery.isError ? <ApiErrorAlert error={catalogoQuery.error} /> : null}
 
-            <div className="divide-y divide-hairline border-y border-hairline bg-white/45">
+            <div className="divide-y divide-hairline overflow-hidden rounded-xl border border-hairline bg-white shadow-xs">
               {catalogoQuery.isLoading ? (
                 <p className="p-6 text-sm text-mauve">Cargando catálogo vendible...</p>
               ) : productosFiltrados.length === 0 ? (
@@ -344,7 +344,7 @@ export function PosPage() {
                             {formatearMoneda(precio)}
                           </p>
                           {prod.loteSugerido && prod.loteSugerido.descuentoUnitario > 0 ? (
-                            <p className="text-[11px] text-mauve line-through">
+                            <p className="text-xs text-mauve line-through">
                               {formatearMoneda(prod.loteSugerido.precioBrutoUnitario)}
                             </p>
                           ) : null}
@@ -366,10 +366,9 @@ export function PosPage() {
 
           {/* Columna derecha: Carrito y cobro */}
           <div className="no-print space-y-4 lg:col-span-5">
-            <div className="rounded-2xl border border-hairline bg-white/75 p-5">
+            <div className="rounded-xl border border-hairline bg-white shadow-xs p-5">
               <div className="flex items-center justify-between border-b border-hairline pb-3">
                 <div>
-                  <p className="eyebrow">Ticket en curso</p>
                   <h2 className="font-editorial text-2xl font-semibold text-ink">
                     Carrito ({totales.totalPiezas})
                   </h2>

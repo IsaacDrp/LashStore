@@ -17,7 +17,7 @@ export function ApiErrorAlert({ error, className }: ApiErrorAlertProps) {
     <div
       role="alert"
       className={cn(
-        'flex items-start gap-3 rounded-xl border border-semaforo-retiro/35 bg-semaforo-retiro-bg/70 px-4 py-3 text-sm text-ink',
+        'flex items-start gap-3 rounded-xl border border-semaforo-retiro/25 bg-semaforo-retiro-bg px-4 py-3 text-sm text-ink',
         className,
       )}
     >
