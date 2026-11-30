@@ -61,11 +61,34 @@ jobs:
           chmod +x mvnw
           ./mvnw -B -ntp -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn test
 
-  # ── Build & Push de imagen Docker en bastion ─────────────────────
+  # ── Gate 2: Lint, Typecheck, Tests y Build del Frontend (webapp) ─
+  test-frontend:
+    name: Test (Frontend)
+    runs-on: ubuntu-latest
+    container:
+      image: node:22-bookworm
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        working-directory: webapp
+        run: npm ci
+
+      - name: Typecheck, lint, test & build
+        working-directory: webapp
+        run: |
+          npm run typecheck
+          npm run lint
+          npm run test
+          npm run build
+
+  # ── Build & Push de imágenes Docker en bastion ───────────────────
   build-push:
-    name: Build & Push Image
+    name: Build & Push Images
     runs-on: bastion
-    needs: [test-backend]
+    needs: [test-backend, test-frontend]
     container:
       image: node:22-bookworm
     env:
@@ -96,12 +119,20 @@ jobs:
           IMG="$REGISTRY/lashstore-backend"
           docker build --pull -t "$IMG:$ENV_NAME" -t "$IMG:$SHA_TAG" ./app
 
-      - name: Push backend image
+      - name: Build webapp image
+        run: |
+          IMG="$REGISTRY/lashstore-webapp"
+          docker build --pull -t "$IMG:$ENV_NAME" -t "$IMG:$SHA_TAG" ./webapp
+
+      - name: Push backend & webapp images
         if: github.event_name == 'push'
         run: |
-          IMG="$REGISTRY/lashstore-backend"
-          docker push "$IMG:$ENV_NAME"
-          docker push "$IMG:$SHA_TAG"
+          BACK_IMG="$REGISTRY/lashstore-backend"
+          WEB_IMG="$REGISTRY/lashstore-webapp"
+          docker push "$BACK_IMG:$ENV_NAME"
+          docker push "$BACK_IMG:$SHA_TAG"
+          docker push "$WEB_IMG:$ENV_NAME"
+          docker push "$WEB_IMG:$SHA_TAG"
 
   # ── Deploy automático vía webhook de Portainer (dev / sit) ─────────
   deploy:
