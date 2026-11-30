@@ -28,7 +28,7 @@ jobs:
       image: node:22-bookworm
 
     services:
-      mariadb:
+      lashstore-ci-db:
         image: mariadb:11.8
         env:
           TZ: America/Mexico_City
@@ -53,7 +53,7 @@ jobs:
       - name: Run unit & integration tests
         working-directory: app
         env:
-          DB_HOST: mariadb
+          DB_HOST: lashstore-ci-db
           DB_PORT: "3306"
           DB_USER: root
           DB_PASSWORD: testroot
