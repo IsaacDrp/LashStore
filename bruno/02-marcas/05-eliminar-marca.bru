@@ -1,0 +1,15 @@
+meta {
+  name: 05 - Eliminar Marca - Baja Logica (DELETE)
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/api/marcas/{{idMarca}}?idUsuario={{idUsuario}}
+  body: none
+  auth: none
+}
+
+params:query {
+  idUsuario: {{idUsuario}}
+}

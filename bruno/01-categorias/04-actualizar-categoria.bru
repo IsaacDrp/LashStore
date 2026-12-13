@@ -1,0 +1,19 @@
+meta {
+  name: 04 - Actualizar Categoria (PUT)
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/categorias/{{idCategoria}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "nombre": "Removedores Pro M8",
+    "descripcion": "Removedores hipoalergénicos actualizados para entrega M8",
+    "idUsuario": {{idUsuario}}
+  }
+}

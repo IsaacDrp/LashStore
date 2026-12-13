@@ -1,0 +1,15 @@
+meta {
+  name: 05 - Eliminar Categoria - Baja Logica (DELETE)
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/api/categorias/{{idCategoria}}?idUsuario={{idUsuario}}
+  body: none
+  auth: none
+}
+
+params:query {
+  idUsuario: {{idUsuario}}
+}

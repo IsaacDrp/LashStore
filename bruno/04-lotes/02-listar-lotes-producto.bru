@@ -1,0 +1,16 @@
+meta {
+  name: 02 - Listar Lotes por Producto FEFO (GET)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/productos/1/lotes?incluirAgotados=true&soloActivos=true
+  body: none
+  auth: none
+}
+
+params:query {
+  incluirAgotados: true
+  soloActivos: true
+}

@@ -1,0 +1,18 @@
+meta {
+  name: 04 - Actualizar Descuento de Urgencia (PATCH)
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/lotes/{{idLote}}/descuento-urgencia
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "porcentajeDescuento": 15.00,
+    "idUsuario": {{idUsuario}}
+  }
+}

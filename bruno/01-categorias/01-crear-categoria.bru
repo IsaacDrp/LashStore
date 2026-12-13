@@ -1,0 +1,25 @@
+meta {
+  name: 01 - Crear Categoria (POST)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/categorias
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "nombre": "Removedores Demo M8",
+    "descripcion": "Removedores en crema y gel para extensiones de pestañas",
+    "idUsuario": {{idUsuario}}
+  }
+}
+
+script:post-response {
+  if (res.status === 201 && res.body && res.body.idCategoria) {
+    bru.setVar("idCategoria", res.body.idCategoria);
+  }
+}
