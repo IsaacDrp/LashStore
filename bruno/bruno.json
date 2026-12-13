@@ -1,9 +1,0 @@
-{
-  "version": "1",
-  "name": "LashStore API (Modulo 8)",
-  "type": "collection",
-  "ignore": [
-    "node_modules",
-    ".git"
-  ]
-}
