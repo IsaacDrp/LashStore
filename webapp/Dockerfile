@@ -9,11 +9,12 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-# ── Stage 2: Servidor Nginx + Proxy Reverso /api/ ──────────────────
+# ── Stage 2: Servidor Nginx + Proxy Reverso /api/ e /img/ ──────────
 FROM nginx:1.27-alpine
 
 ENV BACKEND_UPSTREAM=backend:8080
-ENV NGINX_ENVSUBST_FILTER=BACKEND_UPSTREAM
+ENV IMGPROXY_UPSTREAM=imgproxy:8080
+ENV NGINX_ENVSUBST_FILTER=^(BACKEND_UPSTREAM|IMGPROXY_UPSTREAM)$
 
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
