@@ -1,15 +1,16 @@
 package mx.unam.dgtic.lashstore.service.inventario;
 
-import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import mx.unam.dgtic.lashstore.domain.soporte.ConfiguracionSistema;
+import mx.unam.dgtic.lashstore.repository.inventario.SemaforoCaducidadJdbcRepository;
+import mx.unam.dgtic.lashstore.repository.inventario.SemaforoCaducidadJdbcRepository.LoteBloqueadoRow;
+import mx.unam.dgtic.lashstore.repository.inventario.SemaforoCaducidadJdbcRepository.LoteEvaluacionRow;
+import mx.unam.dgtic.lashstore.repository.inventario.SemaforoCaducidadJdbcRepository.ProductoUmbralBloqueado;
 import mx.unam.dgtic.lashstore.repository.soporte.ConfiguracionSistemaRepository;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.sql.Date;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -35,9 +36,8 @@ public class SemaforoCaducidadServiceImpl implements SemaforoCaducidadService {
     private static final int DEFAULT_DIAS_PREVENTIVA = 60;
     private static final int DEFAULT_DIAS_URGENCIA = 30;
 
-    private final JdbcClient jdbcClient;
+    private final SemaforoCaducidadJdbcRepository semaforoJdbcRepository;
     private final ConfiguracionSistemaRepository configuracionSistemaRepository;
-    private final EntityManager entityManager;
     private final Clock clock;
 
     @Override
@@ -83,24 +83,7 @@ public class SemaforoCaducidadServiceImpl implements SemaforoCaducidadService {
     @Override
     @Transactional
     public int sincronizarTodosLosLotesActivos() {
-        List<LoteEvaluacionRow> candidatos = jdbcClient.sql("""
-                SELECT lp.id_lote_producto,
-                       lp.id_producto,
-                       lp.fecha_vencimiento,
-                       lp.id_estado_alerta,
-                       p.es_perecedero,
-                       p.dias_alerta_preventiva,
-                       p.dias_advertencia_urgencia
-                FROM lote_producto lp
-                JOIN producto p ON p.id_producto = lp.id_producto
-                WHERE lp.activo = TRUE
-                  AND p.es_perecedero = TRUE
-                  AND lp.id_estado_alerta <> 4
-                ORDER BY lp.id_producto ASC, lp.id_lote_producto ASC
-                """)
-                .query(SemaforoCaducidadServiceImpl::mapearEvaluacion)
-                .list();
-
+        List<LoteEvaluacionRow> candidatos = semaforoJdbcRepository.listarCandidatosActivos();
         return sincronizarCandidatos(candidatos);
     }
 
@@ -111,26 +94,7 @@ public class SemaforoCaducidadServiceImpl implements SemaforoCaducidadService {
             return 0;
         }
         List<Integer> idsOrdenados = new ArrayList<>(new TreeSet<>(idsProductos));
-        List<LoteEvaluacionRow> candidatos = jdbcClient.sql("""
-                SELECT lp.id_lote_producto,
-                       lp.id_producto,
-                       lp.fecha_vencimiento,
-                       lp.id_estado_alerta,
-                       p.es_perecedero,
-                       p.dias_alerta_preventiva,
-                       p.dias_advertencia_urgencia
-                FROM lote_producto lp
-                JOIN producto p ON p.id_producto = lp.id_producto
-                WHERE lp.id_producto IN (:idsProductos)
-                  AND lp.activo = TRUE
-                  AND p.es_perecedero = TRUE
-                  AND lp.id_estado_alerta <> 4
-                ORDER BY lp.id_producto ASC, lp.id_lote_producto ASC
-                """)
-                .param("idsProductos", idsOrdenados)
-                .query(SemaforoCaducidadServiceImpl::mapearEvaluacion)
-                .list();
-
+        List<LoteEvaluacionRow> candidatos = semaforoJdbcRepository.listarCandidatosPorProductos(idsOrdenados);
         return sincronizarCandidatos(candidatos);
     }
 
@@ -165,21 +129,8 @@ public class SemaforoCaducidadServiceImpl implements SemaforoCaducidadService {
         }
 
         // Paso 1 ADR-007: Bloqueo de producto por PK ascendente
-        List<ProductoUmbralBloqueado> productosBloqueados = jdbcClient.sql("""
-                SELECT id_producto, es_perecedero, dias_alerta_preventiva, dias_advertencia_urgencia
-                FROM producto
-                WHERE id_producto IN (:idsProductos)
-                ORDER BY id_producto ASC
-                FOR UPDATE
-                """)
-                .param("idsProductos", new ArrayList<>(idsProductosDesfasados))
-                .query((rs, rowNum) -> new ProductoUmbralBloqueado(
-                        rs.getInt("id_producto"),
-                        rs.getBoolean("es_perecedero"),
-                        rs.getObject("dias_alerta_preventiva", Integer.class),
-                        rs.getObject("dias_advertencia_urgencia", Integer.class)
-                ))
-                .list();
+        List<ProductoUmbralBloqueado> productosBloqueados =
+                semaforoJdbcRepository.bloquearProductosPorIds(new ArrayList<>(idsProductosDesfasados));
 
         Map<Integer, ProductoUmbralBloqueado> productosPorId = new LinkedHashMap<>();
         for (ProductoUmbralBloqueado p : productosBloqueados) {
@@ -187,27 +138,8 @@ public class SemaforoCaducidadServiceImpl implements SemaforoCaducidadService {
         }
 
         // Paso 2 ADR-007: Bloqueo de lote_producto estrictamente por PK ascendente
-        List<LoteBloqueadoRow> lotesBloqueados = jdbcClient.sql("""
-                SELECT id_lote_producto, id_producto, codigo_lote, fecha_vencimiento, id_estado_alerta
-                FROM lote_producto
-                WHERE id_lote_producto IN (:idsLotes)
-                  AND activo = TRUE
-                  AND id_estado_alerta <> 4
-                ORDER BY id_lote_producto ASC
-                FOR UPDATE
-                """)
-                .param("idsLotes", new ArrayList<>(idsLotesDesfasados))
-                .query((rs, rowNum) -> {
-                    Date fechaSql = rs.getDate("fecha_vencimiento");
-                    return new LoteBloqueadoRow(
-                            rs.getInt("id_lote_producto"),
-                            rs.getInt("id_producto"),
-                            rs.getString("codigo_lote"),
-                            fechaSql != null ? fechaSql.toLocalDate() : null,
-                            rs.getInt("id_estado_alerta")
-                    );
-                })
-                .list();
+        List<LoteBloqueadoRow> lotesBloqueados =
+                semaforoJdbcRepository.bloquearLotesPorIds(new ArrayList<>(idsLotesDesfasados));
 
         int actualizados = 0;
         for (LoteBloqueadoRow lote : lotesBloqueados) {
@@ -225,14 +157,7 @@ public class SemaforoCaducidadServiceImpl implements SemaforoCaducidadService {
                     urgenciaEfectiva
             );
             if (estadoNuevo != lote.idEstadoAlertaActual()) {
-                jdbcClient.sql("""
-                        UPDATE lote_producto
-                        SET id_estado_alerta = :nuevoEstado
-                        WHERE id_lote_producto = :idLote
-                        """)
-                        .param("nuevoEstado", estadoNuevo)
-                        .param("idLote", lote.idLoteProducto())
-                        .update();
+                semaforoJdbcRepository.actualizarEstadoAlerta(lote.idLoteProducto(), estadoNuevo);
                 actualizados++;
                 log.info("Semáforo actualizado: lote={} ({}), producto={}, estadoAnterior={}, estadoNuevo={}",
                         lote.idLoteProducto(),
@@ -244,7 +169,7 @@ public class SemaforoCaducidadServiceImpl implements SemaforoCaducidadService {
         }
 
         if (actualizados > 0) {
-            entityManager.clear();
+            semaforoJdbcRepository.limpiarContextoPersistencia();
         }
         return actualizados;
     }
@@ -274,44 +199,6 @@ public class SemaforoCaducidadServiceImpl implements SemaforoCaducidadService {
         }
     }
 
-    private static LoteEvaluacionRow mapearEvaluacion(java.sql.ResultSet rs, int rowNum) throws java.sql.SQLException {
-        Date fechaSql = rs.getDate("fecha_vencimiento");
-        return new LoteEvaluacionRow(
-                rs.getInt("id_lote_producto"),
-                rs.getInt("id_producto"),
-                fechaSql != null ? fechaSql.toLocalDate() : null,
-                rs.getInt("id_estado_alerta"),
-                rs.getBoolean("es_perecedero"),
-                rs.getObject("dias_alerta_preventiva", Integer.class),
-                rs.getObject("dias_advertencia_urgencia", Integer.class)
-        );
-    }
-
     private record UmbralesGlobales(int preventiva, int urgencia) {
-    }
-
-    private record LoteEvaluacionRow(
-            int idLoteProducto,
-            int idProducto,
-            LocalDate fechaVencimiento,
-            int idEstadoAlertaActual,
-            boolean esPerecedero,
-            Integer diasAlertaPreventivaProducto,
-            Integer diasAdvertenciaUrgenciaProducto) {
-    }
-
-    private record ProductoUmbralBloqueado(
-            int idProducto,
-            boolean esPerecedero,
-            Integer diasAlertaPreventiva,
-            Integer diasAdvertenciaUrgencia) {
-    }
-
-    private record LoteBloqueadoRow(
-            int idLoteProducto,
-            int idProducto,
-            String codigoLote,
-            LocalDate fechaVencimiento,
-            int idEstadoAlertaActual) {
     }
 }

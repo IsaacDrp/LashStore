@@ -1,6 +1,5 @@
 package mx.unam.dgtic.lashstore.service.inventario;
 
-import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import mx.unam.dgtic.lashstore.domain.seguridad.Usuario;
@@ -10,21 +9,19 @@ import mx.unam.dgtic.lashstore.dto.inventario.RecepcionLoteRequestDto;
 import mx.unam.dgtic.lashstore.dto.soporte.BitacoraRegistroCommand;
 import mx.unam.dgtic.lashstore.exception.RecursoNoEncontradoException;
 import mx.unam.dgtic.lashstore.exception.ReglaNegocioException;
+import mx.unam.dgtic.lashstore.repository.inventario.LoteProductoJdbcRepository;
+import mx.unam.dgtic.lashstore.repository.inventario.LoteProductoJdbcRepository.LoteBajaBloqueado;
+import mx.unam.dgtic.lashstore.repository.inventario.LoteProductoJdbcRepository.LoteBloqueado;
+import mx.unam.dgtic.lashstore.repository.inventario.LoteProductoJdbcRepository.ProductoBloqueado;
 import mx.unam.dgtic.lashstore.service.soporte.BitacoraAuditoriaService;
 import mx.unam.dgtic.lashstore.service.soporte.ConfiguracionSistemaService;
 import mx.unam.dgtic.lashstore.service.soporte.ValidadorUsuarioOperativo;
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.jdbc.support.GeneratedKeyHolder;
-import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.sql.Date;
-import java.sql.Timestamp;
-import java.sql.Types;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -38,8 +35,8 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Implementación JDBC + JPA transaccional para recepción directa de lotes y descuentos de urgencia
- * bajo el protocolo único de bloqueo pesimista {@code ADR-007} ({@code producto -> lote_producto}).
+ * Implementación transaccional para recepción directa de lotes, descuentos de urgencia y baja lógica
+ * delegando el acceso SQL al repositorio {@link LoteProductoJdbcRepository} bajo {@code ADR-007}.
  */
 @Slf4j
 @Service
@@ -63,8 +60,7 @@ public class LoteProductoServiceImpl implements LoteProductoService {
             .comparing(LoteAdministracionResponseDto::fechaIngreso, Comparator.nullsLast(Comparator.naturalOrder()))
             .thenComparing(LoteAdministracionResponseDto::idLoteProducto);
 
-    private final JdbcClient jdbcClient;
-    private final EntityManager entityManager;
+    private final LoteProductoJdbcRepository loteJdbcRepository;
     private final SemaforoCaducidadService semaforoCaducidadService;
     private final ConfiguracionSistemaService configuracionSistemaService;
     private final ValidadorUsuarioOperativo validadorUsuarioOperativo;
@@ -80,31 +76,7 @@ public class LoteProductoServiceImpl implements LoteProductoService {
         }
 
         // Paso 1 ADR-007: Bloquear fila de producto por PK antes de insertar lote y actualizar stock_total
-        ProductoBloqueado producto = jdbcClient.sql("""
-                SELECT id_producto,
-                       nombre,
-                       es_perecedero,
-                       dias_alerta_preventiva,
-                       dias_advertencia_urgencia,
-                       stock_total,
-                       precio_compra_ultimo,
-                       activo
-                FROM producto
-                WHERE id_producto = :idProducto
-                FOR UPDATE
-                """)
-                .param("idProducto", idProducto)
-                .query((rs, rowNum) -> new ProductoBloqueado(
-                        rs.getInt("id_producto"),
-                        rs.getString("nombre"),
-                        rs.getBoolean("es_perecedero"),
-                        rs.getObject("dias_alerta_preventiva", Integer.class),
-                        rs.getObject("dias_advertencia_urgencia", Integer.class),
-                        rs.getInt("stock_total"),
-                        rs.getBigDecimal("precio_compra_ultimo"),
-                        rs.getBoolean("activo")
-                ))
-                .optional()
+        ProductoBloqueado producto = loteJdbcRepository.bloquearProductoPorId(idProducto)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Producto", idProducto));
 
         if (!producto.activo()) {
@@ -113,17 +85,7 @@ public class LoteProductoServiceImpl implements LoteProductoService {
         }
 
         String codigoLote = solicitud.codigoLote().trim();
-        Integer duplicados = jdbcClient.sql("""
-                SELECT COUNT(*)
-                FROM lote_producto
-                WHERE id_producto = :idProducto
-                  AND LOWER(codigo_lote) = LOWER(:codigoLote)
-                """)
-                .param("idProducto", idProducto)
-                .param("codigoLote", codigoLote)
-                .query(Integer.class)
-                .single();
-        if (duplicados != null && duplicados > 0) {
+        if (loteJdbcRepository.existeCodigoLoteDuplicado(idProducto, codigoLote)) {
             throw new ReglaNegocioException(
                     "Ya existe el lote '" + codigoLote + "' registrado para el producto " + idProducto);
         }
@@ -158,50 +120,19 @@ public class LoteProductoServiceImpl implements LoteProductoService {
         BigDecimal costoUnitario = solicitud.costoCompraUnitario().setScale(2, RoundingMode.HALF_UP);
         int stockInicial = solicitud.stockInicial();
 
-        KeyHolder keyHolder = new GeneratedKeyHolder();
-        jdbcClient.sql("""
-                INSERT INTO lote_producto (
-                    codigo_lote, fecha_ingreso, fecha_vencimiento,
-                    stock_inicial, stock_actual, costo_compra_unitario,
-                    porcentaje_descuento_urgencia, id_usuario_autoriza_descuento,
-                    id_estado_alerta, activo, id_producto
-                ) VALUES (
-                    :codigoLote, :fechaIngreso, :fechaVencimiento,
-                    :stockInicial, :stockActual, :costoUnitario,
-                    :descuento, NULL,
-                    :idEstadoAlerta, TRUE, :idProducto
-                )
-                """)
-                .param("codigoLote", codigoLote)
-                .param("fechaIngreso", Timestamp.valueOf(fechaIngreso))
-                .param("fechaVencimiento", fechaVencimiento != null ? Date.valueOf(fechaVencimiento) : null, Types.DATE)
-                .param("stockInicial", stockInicial)
-                .param("stockActual", stockInicial)
-                .param("costoUnitario", costoUnitario)
-                .param("descuento", CERO)
-                .param("idEstadoAlerta", idEstadoAlerta)
-                .param("idProducto", idProducto)
-                .update(keyHolder, "id_lote_producto");
-
-        Number key = keyHolder.getKey();
-        if (key == null) {
-            throw new IllegalStateException("No se pudo obtener la clave generada para lote_producto");
-        }
-        int idLote = key.intValue();
+        int idLote = loteJdbcRepository.insertarLote(
+                idProducto,
+                codigoLote,
+                fechaIngreso,
+                fechaVencimiento,
+                stockInicial,
+                costoUnitario,
+                CERO,
+                idEstadoAlerta
+        );
         int nuevoStockTotal = producto.stockTotal() + stockInicial;
-
-        jdbcClient.sql("""
-                UPDATE producto
-                SET stock_total = :nuevoStockTotal,
-                    precio_compra_ultimo = :costoUnitario
-                WHERE id_producto = :idProducto
-                """)
-                .param("nuevoStockTotal", nuevoStockTotal)
-                .param("costoUnitario", costoUnitario)
-                .param("idProducto", idProducto)
-                .update();
-
-        entityManager.clear();
+        loteJdbcRepository.actualizarStockYCostoProducto(idProducto, nuevoStockTotal, costoUnitario);
+        loteJdbcRepository.limpiarContextoPersistencia();
 
         Map<String, Object> valorAnterior = new LinkedHashMap<>();
         valorAnterior.put("id_producto", idProducto);
@@ -231,7 +162,7 @@ public class LoteProductoServiceImpl implements LoteProductoService {
         log.info("Lote recibido: idLote={}, codigoLote='{}', producto={}, stockInicial={}, estadoAlerta={}",
                 idLote, codigoLote, idProducto, stockInicial, semaforoCaducidadService.obtenerCodigoPorId(idEstadoAlerta));
 
-        return consultarLotePorIdInterno(idLote, hoy)
+        return loteJdbcRepository.buscarLoteAdministracionPorId(idLote, hoy)
                 .orElseThrow(() -> new IllegalStateException("El lote recién creado no pudo consultarse: " + idLote));
     }
 
@@ -245,10 +176,7 @@ public class LoteProductoServiceImpl implements LoteProductoService {
         if (idProducto == null) {
             throw new IllegalArgumentException("El identificador del producto es obligatorio");
         }
-        Boolean esPerecedero = jdbcClient.sql("SELECT es_perecedero FROM producto WHERE id_producto = :idProducto")
-                .param("idProducto", idProducto)
-                .query(Boolean.class)
-                .optional()
+        Boolean esPerecedero = loteJdbcRepository.buscarEsPerecederoProducto(idProducto)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Producto", idProducto));
 
         String estadoFiltro = normalizarFiltroEstado(estadoAlerta);
@@ -257,35 +185,8 @@ public class LoteProductoServiceImpl implements LoteProductoService {
         semaforoCaducidadService.sincronizarLotesPorProductos(List.of(idProducto));
 
         LocalDate hoy = LocalDate.now(clock);
-        List<LoteAdministracionResponseDto> lotes = jdbcClient.sql("""
-                SELECT lp.id_lote_producto,
-                       lp.id_producto,
-                       p.nombre AS nombre_producto,
-                       p.es_perecedero,
-                       lp.codigo_lote,
-                       lp.fecha_ingreso,
-                       lp.fecha_vencimiento,
-                       lp.stock_inicial,
-                       lp.stock_actual,
-                       lp.costo_compra_unitario,
-                       ea.codigo AS codigo_estado_alerta,
-                       lp.porcentaje_descuento_urgencia,
-                       lp.id_usuario_autoriza_descuento,
-                       lp.activo
-                FROM lote_producto lp
-                JOIN producto p ON p.id_producto = lp.id_producto
-                JOIN estado_alerta ea ON ea.id_estado_alerta = lp.id_estado_alerta
-                WHERE lp.id_producto = :idProducto
-                  AND (:estadoFiltro IS NULL OR ea.codigo = :estadoFiltro)
-                  AND (:incluirAgotados = TRUE OR lp.stock_actual > 0)
-                  AND (:soloActivos = FALSE OR lp.activo = TRUE)
-                """)
-                .param("idProducto", idProducto)
-                .param("estadoFiltro", estadoFiltro, Types.VARCHAR)
-                .param("incluirAgotados", incluirAgotados)
-                .param("soloActivos", soloActivos)
-                .query((rs, rowNum) -> mapearLoteDto(rs, hoy))
-                .list();
+        List<LoteAdministracionResponseDto> lotes = loteJdbcRepository.listarLotesPorProducto(
+                idProducto, estadoFiltro, incluirAgotados, soloActivos, hoy);
 
         Comparator<LoteAdministracionResponseDto> comparador = Boolean.TRUE.equals(esPerecedero)
                 ? COMPARADOR_FEFO
@@ -299,16 +200,12 @@ public class LoteProductoServiceImpl implements LoteProductoService {
         if (idLoteProducto == null) {
             return Optional.empty();
         }
-        Optional<Integer> idProductoOpt = jdbcClient.sql(
-                "SELECT id_producto FROM lote_producto WHERE id_lote_producto = :idLote")
-                .param("idLote", idLoteProducto)
-                .query(Integer.class)
-                .optional();
+        Optional<Integer> idProductoOpt = loteJdbcRepository.buscarIdProductoPorLote(idLoteProducto);
         if (idProductoOpt.isEmpty()) {
             return Optional.empty();
         }
         semaforoCaducidadService.sincronizarLotesPorProductos(List.of(idProductoOpt.get()));
-        return consultarLotePorIdInterno(idLoteProducto, LocalDate.now(clock));
+        return loteJdbcRepository.buscarLoteAdministracionPorId(idLoteProducto, LocalDate.now(clock));
     }
 
     @Override
@@ -321,67 +218,15 @@ public class LoteProductoServiceImpl implements LoteProductoService {
             throw new IllegalArgumentException("El identificador del lote es obligatorio");
         }
 
-        Integer idProducto = jdbcClient.sql(
-                "SELECT id_producto FROM lote_producto WHERE id_lote_producto = :idLote")
-                .param("idLote", idLoteProducto)
-                .query(Integer.class)
-                .optional()
+        Integer idProducto = loteJdbcRepository.buscarIdProductoPorLote(idLoteProducto)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Lote", idLoteProducto));
 
         // Paso 1 ADR-007: Bloquear producto por PK
-        ProductoBloqueado producto = jdbcClient.sql("""
-                SELECT id_producto,
-                       nombre,
-                       es_perecedero,
-                       dias_alerta_preventiva,
-                       dias_advertencia_urgencia,
-                       stock_total,
-                       precio_compra_ultimo,
-                       activo
-                FROM producto
-                WHERE id_producto = :idProducto
-                FOR UPDATE
-                """)
-                .param("idProducto", idProducto)
-                .query((rs, rowNum) -> new ProductoBloqueado(
-                        rs.getInt("id_producto"),
-                        rs.getString("nombre"),
-                        rs.getBoolean("es_perecedero"),
-                        rs.getObject("dias_alerta_preventiva", Integer.class),
-                        rs.getObject("dias_advertencia_urgencia", Integer.class),
-                        rs.getInt("stock_total"),
-                        rs.getBigDecimal("precio_compra_ultimo"),
-                        rs.getBoolean("activo")
-                ))
-                .single();
+        ProductoBloqueado producto = loteJdbcRepository.bloquearProductoPorId(idProducto)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Producto", idProducto));
 
         // Paso 2 ADR-007: Bloquear lote_producto por PK
-        LoteBloqueado lote = jdbcClient.sql("""
-                SELECT id_lote_producto,
-                       codigo_lote,
-                       fecha_vencimiento,
-                       porcentaje_descuento_urgencia,
-                       id_usuario_autoriza_descuento,
-                       id_estado_alerta,
-                       activo
-                FROM lote_producto
-                WHERE id_lote_producto = :idLote
-                FOR UPDATE
-                """)
-                .param("idLote", idLoteProducto)
-                .query((rs, rowNum) -> {
-                    Date fechaSql = rs.getDate("fecha_vencimiento");
-                    return new LoteBloqueado(
-                            rs.getInt("id_lote_producto"),
-                            rs.getString("codigo_lote"),
-                            fechaSql != null ? fechaSql.toLocalDate() : null,
-                            rs.getBigDecimal("porcentaje_descuento_urgencia"),
-                            rs.getObject("id_usuario_autoriza_descuento", Integer.class),
-                            rs.getInt("id_estado_alerta"),
-                            rs.getBoolean("activo")
-                    );
-                })
-                .single();
+        LoteBloqueado lote = loteJdbcRepository.bloquearLoteParaDescuento(idLoteProducto);
 
         if (!lote.activo()) {
             throw new ReglaNegocioException("No se puede configurar descuento sobre un lote inactivo");
@@ -402,10 +247,7 @@ public class LoteProductoServiceImpl implements LoteProductoService {
                     urgenciaEfectiva
             );
             if (estadoVigente != lote.idEstadoAlerta()) {
-                jdbcClient.sql("UPDATE lote_producto SET id_estado_alerta = :estado WHERE id_lote_producto = :idLote")
-                        .param("estado", estadoVigente)
-                        .param("idLote", idLoteProducto)
-                        .update();
+                loteJdbcRepository.actualizarEstadoAlertaLote(idLoteProducto, estadoVigente);
             }
         }
 
@@ -417,18 +259,8 @@ public class LoteProductoServiceImpl implements LoteProductoService {
         BigDecimal nuevoPorcentaje = solicitud.porcentajeDescuento().setScale(2, RoundingMode.HALF_UP);
         Integer nuevoAutorizador = nuevoPorcentaje.compareTo(BigDecimal.ZERO) > 0 ? usuario.getId() : null;
 
-        jdbcClient.sql("""
-                UPDATE lote_producto
-                SET porcentaje_descuento_urgencia = :porcentaje,
-                    id_usuario_autoriza_descuento = :idAutorizador
-                WHERE id_lote_producto = :idLote
-                """)
-                .param("porcentaje", nuevoPorcentaje)
-                .param("idAutorizador", nuevoAutorizador, Types.INTEGER)
-                .param("idLote", idLoteProducto)
-                .update();
-
-        entityManager.clear();
+        loteJdbcRepository.actualizarDescuentoUrgencia(idLoteProducto, nuevoPorcentaje, nuevoAutorizador);
+        loteJdbcRepository.limpiarContextoPersistencia();
 
         Map<String, Object> valorAnterior = new LinkedHashMap<>();
         valorAnterior.put("porcentaje_descuento_urgencia", lote.porcentajeDescuentoUrgencia());
@@ -453,34 +285,66 @@ public class LoteProductoServiceImpl implements LoteProductoService {
         log.info("Descuento de urgencia actualizado: lote={} ('{}'), porcentaje={}%, autorizador={}",
                 idLoteProducto, lote.codigoLote(), nuevoPorcentaje, usuario.getId());
 
-        return consultarLotePorIdInterno(idLoteProducto, hoy)
+        return loteJdbcRepository.buscarLoteAdministracionPorId(idLoteProducto, hoy)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Lote", idLoteProducto));
     }
 
-    private Optional<LoteAdministracionResponseDto> consultarLotePorIdInterno(Integer idLoteProducto, LocalDate hoy) {
-        return jdbcClient.sql("""
-                SELECT lp.id_lote_producto,
-                       lp.id_producto,
-                       p.nombre AS nombre_producto,
-                       p.es_perecedero,
-                       lp.codigo_lote,
-                       lp.fecha_ingreso,
-                       lp.fecha_vencimiento,
-                       lp.stock_inicial,
-                       lp.stock_actual,
-                       lp.costo_compra_unitario,
-                       ea.codigo AS codigo_estado_alerta,
-                       lp.porcentaje_descuento_urgencia,
-                       lp.id_usuario_autoriza_descuento,
-                       lp.activo
-                FROM lote_producto lp
-                JOIN producto p ON p.id_producto = lp.id_producto
-                JOIN estado_alerta ea ON ea.id_estado_alerta = lp.id_estado_alerta
-                WHERE lp.id_lote_producto = :idLote
-                """)
-                .param("idLote", idLoteProducto)
-                .query((rs, rowNum) -> mapearLoteDto(rs, hoy))
-                .optional();
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void eliminarLote(Integer idLoteProducto, Integer idUsuario) {
+        Usuario usuario = validadorUsuarioOperativo.validarUsuarioActivo(idUsuario, "operador");
+        if (idLoteProducto == null) {
+            throw new IllegalArgumentException("El identificador del lote es obligatorio");
+        }
+
+        Integer idProducto = loteJdbcRepository.buscarIdProductoPorLote(idLoteProducto)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Lote", idLoteProducto));
+
+        // Paso 1 ADR-007: Bloquear fila de producto por PK antes de tocar el lote
+        ProductoBloqueado producto = loteJdbcRepository.bloquearProductoPorId(idProducto)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Producto", idProducto));
+
+        // Paso 2 ADR-007: Bloquear fila de lote_producto por PK
+        LoteBajaBloqueado lote = loteJdbcRepository.bloquearLoteParaBaja(idLoteProducto);
+
+        if (!lote.activo()) {
+            return;
+        }
+
+        int stockPrevioLote = lote.stockActual();
+        int nuevoStockTotal = Math.max(0, producto.stockTotal() - stockPrevioLote);
+
+        loteJdbcRepository.marcarLoteInactivoSinStock(idLoteProducto);
+        if (stockPrevioLote > 0) {
+            loteJdbcRepository.actualizarStockTotalProducto(idProducto, nuevoStockTotal);
+        }
+        loteJdbcRepository.limpiarContextoPersistencia();
+
+        Map<String, Object> valorAnterior = new LinkedHashMap<>();
+        valorAnterior.put("codigo_lote", lote.codigoLote());
+        valorAnterior.put("activo", Boolean.TRUE);
+        valorAnterior.put("stock_actual", stockPrevioLote);
+        valorAnterior.put("stock_total_producto", producto.stockTotal());
+
+        Map<String, Object> valorNuevo = new LinkedHashMap<>();
+        valorNuevo.put("codigo_lote", lote.codigoLote());
+        valorNuevo.put("activo", Boolean.FALSE);
+        valorNuevo.put("stock_actual", 0);
+        valorNuevo.put("stock_total_producto", nuevoStockTotal);
+
+        bitacoraAuditoriaService.registrarEvento(new BitacoraRegistroCommand(
+                MODULO_INVENTARIO,
+                "BAJA_LOGICA_LOTE",
+                ENTIDAD_LOTE,
+                String.valueOf(idLoteProducto),
+                valorAnterior,
+                valorNuevo,
+                usuario.getId(),
+                null
+        ));
+
+        log.info("Lote dado de baja lógica: id={}, codigo='{}', stockDescontado={}, stockTotalProducto={}",
+                idLoteProducto, lote.codigoLote(), stockPrevioLote, nuevoStockTotal);
     }
 
     private int resolverUmbral(Integer umbralProducto, String claveGlobal, int respaldoGlobal) {
@@ -488,32 +352,6 @@ public class LoteProductoServiceImpl implements LoteProductoService {
             return umbralProducto;
         }
         return configuracionSistemaService.obtenerEntero(claveGlobal, respaldoGlobal);
-    }
-
-    private static LoteAdministracionResponseDto mapearLoteDto(java.sql.ResultSet rs, LocalDate hoy)
-            throws java.sql.SQLException {
-        Timestamp fechaIngresoTs = rs.getTimestamp("fecha_ingreso");
-        Date fechaVencSql = rs.getDate("fecha_vencimiento");
-        LocalDate fechaVencimiento = fechaVencSql != null ? fechaVencSql.toLocalDate() : null;
-        Long diasRestantes = fechaVencimiento != null ? ChronoUnit.DAYS.between(hoy, fechaVencimiento) : null;
-
-        return new LoteAdministracionResponseDto(
-                rs.getInt("id_lote_producto"),
-                rs.getInt("id_producto"),
-                rs.getString("nombre_producto"),
-                rs.getBoolean("es_perecedero"),
-                rs.getString("codigo_lote"),
-                fechaIngresoTs != null ? fechaIngresoTs.toLocalDateTime() : null,
-                fechaVencimiento,
-                diasRestantes,
-                rs.getInt("stock_inicial"),
-                rs.getInt("stock_actual"),
-                rs.getBigDecimal("costo_compra_unitario"),
-                rs.getString("codigo_estado_alerta"),
-                rs.getBigDecimal("porcentaje_descuento_urgencia"),
-                rs.getObject("id_usuario_autoriza_descuento", Integer.class),
-                rs.getBoolean("activo")
-        );
     }
 
     private static String normalizarFiltroEstado(String estadoAlerta) {
@@ -526,26 +364,5 @@ public class LoteProductoServiceImpl implements LoteProductoService {
                     "Estado de alerta inválido '" + estadoAlerta + "'; valores permitidos: NORMAL, PREVENTIVA, URGENCIA, RETIRO");
         }
         return normalizado;
-    }
-
-    private record ProductoBloqueado(
-            int idProducto,
-            String nombre,
-            boolean esPerecedero,
-            Integer diasAlertaPreventiva,
-            Integer diasAdvertenciaUrgencia,
-            int stockTotal,
-            BigDecimal precioCompraUltimo,
-            boolean activo) {
-    }
-
-    private record LoteBloqueado(
-            int idLoteProducto,
-            String codigoLote,
-            LocalDate fechaVencimiento,
-            BigDecimal porcentajeDescuentoUrgencia,
-            Integer idUsuarioAutorizaDescuento,
-            int idEstadoAlerta,
-            boolean activo) {
     }
 }

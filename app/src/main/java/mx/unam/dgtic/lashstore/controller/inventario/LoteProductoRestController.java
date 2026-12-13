@@ -9,6 +9,7 @@ import mx.unam.dgtic.lashstore.exception.RecursoNoEncontradoException;
 import mx.unam.dgtic.lashstore.service.inventario.LoteProductoService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -59,5 +60,13 @@ public class LoteProductoRestController {
             @PathVariable Integer idLote,
             @Valid @RequestBody DescuentoUrgenciaRequestDto solicitud) {
         return ResponseEntity.ok(loteProductoService.configurarDescuentoUrgencia(idLote, solicitud));
+    }
+
+    @DeleteMapping("/api/lotes/{idLote}")
+    public ResponseEntity<Void> eliminar(
+            @PathVariable Integer idLote,
+            @RequestParam Integer idUsuario) {
+        loteProductoService.eliminarLote(idLote, idUsuario);
+        return ResponseEntity.noContent().build();
     }
 }

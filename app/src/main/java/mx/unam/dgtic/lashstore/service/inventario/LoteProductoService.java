@@ -26,4 +26,6 @@ public interface LoteProductoService {
     LoteAdministracionResponseDto configurarDescuentoUrgencia(
             Integer idLoteProducto,
             DescuentoUrgenciaRequestDto solicitud);
+
+    void eliminarLote(Integer idLoteProducto, Integer idUsuario);
 }

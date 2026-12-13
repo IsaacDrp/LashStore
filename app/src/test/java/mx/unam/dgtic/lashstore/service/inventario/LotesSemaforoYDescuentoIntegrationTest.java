@@ -223,4 +223,43 @@ class LotesSemaforoYDescuentoIntegrationTest {
                 .extracting(BitacoraEventoResponseDto::idRegistroAfectado)
                 .contains(String.valueOf(idLoteLazyUrg));
     }
+
+    @Test
+    void eliminarLoteAplicaBajaLogicaDescuentaStockTotalYRegistraBitacora() {
+        Integer stockAntes = jdbcClient.sql("SELECT stock_total FROM producto WHERE id_producto = 1")
+                .query(Integer.class).single();
+
+        LoteAdministracionResponseDto creado = loteProductoService.recibirLote(
+                1,
+                new RecepcionLoteRequestDto(
+                        "LOT-BAJA-SOFT",
+                        LocalDate.now().plusDays(120),
+                        8,
+                        new BigDecimal("195.00"),
+                        1
+                )
+        );
+        Integer stockConLote = jdbcClient.sql("SELECT stock_total FROM producto WHERE id_producto = 1")
+                .query(Integer.class).single();
+        assertThat(stockConLote).isEqualTo(stockAntes + 8);
+
+        loteProductoService.eliminarLote(creado.idLoteProducto(), 1);
+        // Idempotencia: segunda llamada no vuelve a descontar stock ni falla
+        loteProductoService.eliminarLote(creado.idLoteProducto(), 1);
+
+        Integer stockDespues = jdbcClient.sql("SELECT stock_total FROM producto WHERE id_producto = 1")
+                .query(Integer.class).single();
+        assertThat(stockDespues).isEqualTo(stockAntes);
+
+        LoteAdministracionResponseDto loteDadoDeBaja = loteProductoService.buscarLotePorId(creado.idLoteProducto())
+                .orElseThrow();
+        assertThat(loteDadoDeBaja.activo()).isFalse();
+        assertThat(loteDadoDeBaja.stockActual()).isZero();
+
+        PaginaResponseDto<BitacoraEventoResponseDto> eventos = bitacoraAuditoriaService.consultarEventos(
+                "INVENTARIO", 1, "BAJA_LOGICA_LOTE", "lote_producto", null, null, 0, 10);
+        assertThat(eventos.contenido())
+                .extracting(BitacoraEventoResponseDto::idRegistroAfectado)
+                .contains(String.valueOf(creado.idLoteProducto()));
+    }
 }

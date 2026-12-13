@@ -10,19 +10,22 @@ import mx.unam.dgtic.lashstore.exception.CajaSinSesionAbiertaException;
 import mx.unam.dgtic.lashstore.exception.RecursoNoEncontradoException;
 import mx.unam.dgtic.lashstore.exception.ReglaNegocioException;
 import mx.unam.dgtic.lashstore.exception.StockVendibleInsuficienteException;
+import mx.unam.dgtic.lashstore.repository.ventas.VentaDirectaJdbcRepository;
+import mx.unam.dgtic.lashstore.repository.ventas.VentaDirectaJdbcRepository.CajaSesionBloqueada;
+import mx.unam.dgtic.lashstore.repository.ventas.VentaDirectaJdbcRepository.LoteBloqueado;
+import mx.unam.dgtic.lashstore.repository.ventas.VentaDirectaJdbcRepository.MetodoPagoInfo;
+import mx.unam.dgtic.lashstore.repository.ventas.VentaDirectaJdbcRepository.NuevaVentaCommand;
+import mx.unam.dgtic.lashstore.repository.ventas.VentaDirectaJdbcRepository.NuevoDetalleVentaCommand;
+import mx.unam.dgtic.lashstore.repository.ventas.VentaDirectaJdbcRepository.ProductoBloqueado;
+import mx.unam.dgtic.lashstore.repository.ventas.VentaDirectaJdbcRepository.UsuarioEstado;
+import mx.unam.dgtic.lashstore.repository.ventas.VentaDirectaJdbcRepository.VentaCabeceraRow;
 import mx.unam.dgtic.lashstore.service.inventario.SemaforoCaducidadService;
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.jdbc.support.GeneratedKeyHolder;
-import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.sql.Date;
-import java.sql.Timestamp;
-import java.sql.Types;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -40,7 +43,8 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * Implementación JDBC transaccional del flujo de venta directa en mostrador (RF-13, BR-07, BR-08, BR-09, ADR-007).
+ * Implementación transaccional del flujo de venta directa en mostrador (RF-13, BR-07, BR-08, BR-09, ADR-007),
+ * delegando el acceso SQL al repositorio {@link VentaDirectaJdbcRepository}.
  */
 @Slf4j
 @Service
@@ -64,7 +68,7 @@ public class VentaDirectaServiceImpl implements VentaDirectaService {
     private static final BigDecimal CIEN = BigDecimal.valueOf(100);
     private static final BigDecimal CERO = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
 
-    private final JdbcClient jdbcClient;
+    private final VentaDirectaJdbcRepository ventaJdbcRepository;
     private final SemaforoCaducidadService semaforoCaducidadService;
     private final Clock clock;
 
@@ -101,7 +105,7 @@ public class VentaDirectaServiceImpl implements VentaDirectaService {
 
         // 6. Paso 2 ADR-007: Bloquear lotes candidatos vendibles en orden ascendente de PK
         LocalDate hoy = LocalDate.now(clock);
-        List<LoteBloqueado> lotesCandidatos = bloquearLotesCandidatos(idsProductos, hoy);
+        List<LoteBloqueado> lotesCandidatos = ventaJdbcRepository.bloquearLotesCandidatosVendibles(idsProductos, hoy);
 
         // 7. Paso 3 ADR-007: Ordenamiento FEFO/FIFO en memoria y partición Split-Batch
         PlanVenta planVenta = planificarSplitBatch(cantidadesPorProducto, productosPorId, lotesCandidatos);
@@ -119,17 +123,23 @@ public class VentaDirectaServiceImpl implements VentaDirectaService {
                 ? solicitud.clienteReferencia().trim()
                 : "";
 
-        Integer idVenta = insertarVenta(
+        Integer idVenta = ventaJdbcRepository.insertarVenta(new NuevaVentaCommand(
                 folio,
+                CANAL_VENTA_MOSTRADOR_ID,
+                ESTADO_VENTA_PAGADO_ID,
                 metodoPago.idMetodoPago(),
                 clienteReferencia,
                 referenciaPago,
-                planVenta,
-                montosPago,
+                planVenta.subtotal(),
+                CERO,
+                planVenta.descuento(),
+                planVenta.total(),
+                montosPago.montoRecibido(),
+                montosPago.cambioDevuelto(),
                 ahora,
                 solicitud.idCajero(),
                 cajaSesion.idCajaSesion()
-        );
+        ));
 
         List<DetalleVentaResponseDto> detalles = insertarDetalles(idVenta, planVenta.lineas());
         actualizarCajaSesion(cajaSesion.idCajaSesion(), metodoPago.codigo(), planVenta.total(), planVenta.gananciaNeta());
@@ -174,93 +184,13 @@ public class VentaDirectaServiceImpl implements VentaDirectaService {
         }
         String folioNormalizado = folio.trim();
 
-        Optional<VentaCabeceraRow> cabeceraOpt = jdbcClient.sql("""
-                SELECT
-                    v.id_venta,
-                    v.folio,
-                    cv.codigo AS codigo_canal_venta,
-                    ev.codigo AS codigo_estado_venta,
-                    mp.codigo AS codigo_metodo_pago,
-                    v.cliente_referencia,
-                    v.referencia_pago,
-                    v.subtotal,
-                    v.impuesto,
-                    v.descuento,
-                    v.total,
-                    v.monto_recibido,
-                    v.cambio_devuelto,
-                    v.fecha_pago,
-                    v.id_asesor,
-                    v.id_cajero,
-                    v.id_caja_sesion
-                FROM venta v
-                JOIN canal_venta cv ON cv.id_canal_venta = v.id_canal_venta
-                JOIN estado_venta ev ON ev.id_estado_venta = v.id_estado_venta
-                LEFT JOIN metodo_pago mp ON mp.id_metodo_pago = v.id_metodo_pago
-                WHERE v.folio = :folio
-                """)
-                .param("folio", folioNormalizado)
-                .query((rs, rowNum) -> {
-                    Timestamp fechaPagoTs = rs.getTimestamp("fecha_pago");
-                    return new VentaCabeceraRow(
-                            rs.getObject("id_venta", Integer.class),
-                            rs.getString("folio"),
-                            rs.getString("codigo_canal_venta"),
-                            rs.getString("codigo_estado_venta"),
-                            rs.getString("codigo_metodo_pago"),
-                            rs.getString("cliente_referencia"),
-                            rs.getString("referencia_pago"),
-                            rs.getBigDecimal("subtotal"),
-                            rs.getBigDecimal("impuesto"),
-                            rs.getBigDecimal("descuento"),
-                            rs.getBigDecimal("total"),
-                            rs.getBigDecimal("monto_recibido"),
-                            rs.getBigDecimal("cambio_devuelto"),
-                            fechaPagoTs != null ? fechaPagoTs.toLocalDateTime() : null,
-                            rs.getObject("id_asesor", Integer.class),
-                            rs.getObject("id_cajero", Integer.class),
-                            rs.getObject("id_caja_sesion", Integer.class)
-                    );
-                })
-                .optional();
-
+        Optional<VentaCabeceraRow> cabeceraOpt = ventaJdbcRepository.buscarCabeceraPorFolio(folioNormalizado);
         if (cabeceraOpt.isEmpty()) {
             return Optional.empty();
         }
 
         VentaCabeceraRow cabecera = cabeceraOpt.get();
-        List<DetalleVentaResponseDto> detalles = jdbcClient.sql("""
-                SELECT
-                    dv.id_detalle_venta,
-                    dv.id_producto,
-                    p.nombre AS nombre_producto,
-                    dv.id_lote_producto,
-                    lp.codigo_lote,
-                    dv.cantidad,
-                    dv.precio_venta_unitario,
-                    dv.descuento_unitario,
-                    dv.costo_compra_unitario,
-                    dv.subtotal_linea
-                FROM detalle_venta dv
-                JOIN producto p ON p.id_producto = dv.id_producto
-                JOIN lote_producto lp ON lp.id_lote_producto = dv.id_lote_producto
-                WHERE dv.id_venta = :idVenta
-                ORDER BY dv.id_detalle_venta ASC
-                """)
-                .param("idVenta", cabecera.idVenta())
-                .query((rs, rowNum) -> new DetalleVentaResponseDto(
-                        rs.getObject("id_detalle_venta", Integer.class),
-                        rs.getObject("id_producto", Integer.class),
-                        rs.getString("nombre_producto"),
-                        rs.getObject("id_lote_producto", Integer.class),
-                        rs.getString("codigo_lote"),
-                        rs.getObject("cantidad", Integer.class),
-                        rs.getBigDecimal("precio_venta_unitario"),
-                        rs.getBigDecimal("descuento_unitario"),
-                        rs.getBigDecimal("costo_compra_unitario"),
-                        rs.getBigDecimal("subtotal_linea")
-                ))
-                .list();
+        List<DetalleVentaResponseDto> detalles = ventaJdbcRepository.listarDetallesPorVenta(cabecera.idVenta());
 
         return Optional.of(new VentaResponseDto(
                 cabecera.idVenta(),
@@ -299,17 +229,7 @@ public class VentaDirectaServiceImpl implements VentaDirectaService {
     }
 
     private void validarCajero(Integer idCajero) {
-        UsuarioEstado cajero = jdbcClient.sql("""
-                SELECT id_usuario, activo
-                FROM usuario
-                WHERE id_usuario = :idCajero
-                """)
-                .param("idCajero", idCajero)
-                .query((rs, rowNum) -> new UsuarioEstado(
-                        rs.getObject("id_usuario", Integer.class),
-                        rs.getBoolean("activo")
-                ))
-                .optional()
+        UsuarioEstado cajero = ventaJdbcRepository.buscarEstadoUsuario(idCajero)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Usuario cajero", idCajero));
 
         if (!cajero.activo()) {
@@ -319,19 +239,7 @@ public class VentaDirectaServiceImpl implements VentaDirectaService {
 
     private MetodoPagoInfo validarMetodoPago(String codigoRaw, String referenciaPago) {
         String codigoNormalizado = codigoRaw.trim().toUpperCase(Locale.ROOT);
-        MetodoPagoInfo metodoPago = jdbcClient.sql("""
-                SELECT id_metodo_pago, codigo, requiere_referencia_bancaria, activo
-                FROM metodo_pago
-                WHERE codigo = :codigo
-                """)
-                .param("codigo", codigoNormalizado)
-                .query((rs, rowNum) -> new MetodoPagoInfo(
-                        rs.getObject("id_metodo_pago", Integer.class),
-                        rs.getString("codigo"),
-                        rs.getBoolean("requiere_referencia_bancaria"),
-                        rs.getBoolean("activo")
-                ))
-                .optional()
+        MetodoPagoInfo metodoPago = ventaJdbcRepository.buscarMetodoPagoPorCodigo(codigoNormalizado)
                 .orElseThrow(() -> new ReglaNegocioException("El método de pago '" + codigoNormalizado + "' no existe"));
 
         if (!metodoPago.activo()) {
@@ -350,18 +258,7 @@ public class VentaDirectaServiceImpl implements VentaDirectaService {
     }
 
     private CajaSesionBloqueada bloquearSesionCajaAbierta(Integer idCajero) {
-        CajaSesionBloqueada cajaSesion = jdbcClient.sql("""
-                SELECT id_caja_sesion, id_estado_caja
-                FROM caja_sesion
-                WHERE cajero_abierto_uq = :idCajero
-                FOR UPDATE
-                """)
-                .param("idCajero", idCajero)
-                .query((rs, rowNum) -> new CajaSesionBloqueada(
-                        rs.getObject("id_caja_sesion", Integer.class),
-                        rs.getObject("id_estado_caja", Integer.class)
-                ))
-                .optional()
+        CajaSesionBloqueada cajaSesion = ventaJdbcRepository.bloquearSesionCajaAbierta(idCajero)
                 .orElse(null);
 
         if (cajaSesion == null || !Integer.valueOf(ESTADO_CAJA_ABIERTA).equals(cajaSesion.idEstadoCaja())) {
@@ -371,23 +268,7 @@ public class VentaDirectaServiceImpl implements VentaDirectaService {
     }
 
     private Map<Integer, ProductoBloqueado> bloquearProductos(List<Integer> idsProductos) {
-        List<ProductoBloqueado> productos = jdbcClient.sql("""
-                SELECT id_producto, nombre, precio_venta_sugerido, es_perecedero, stock_total, activo
-                FROM producto
-                WHERE id_producto IN (:idsProductos)
-                ORDER BY id_producto ASC
-                FOR UPDATE
-                """)
-                .param("idsProductos", idsProductos)
-                .query((rs, rowNum) -> new ProductoBloqueado(
-                        rs.getObject("id_producto", Integer.class),
-                        rs.getString("nombre"),
-                        rs.getBigDecimal("precio_venta_sugerido"),
-                        rs.getBoolean("es_perecedero"),
-                        rs.getInt("stock_total"),
-                        rs.getBoolean("activo")
-                ))
-                .list();
+        List<ProductoBloqueado> productos = ventaJdbcRepository.bloquearProductosPorIds(idsProductos);
 
         Map<Integer, ProductoBloqueado> productosPorId = new LinkedHashMap<>();
         for (ProductoBloqueado producto : productos) {
@@ -404,40 +285,6 @@ public class VentaDirectaServiceImpl implements VentaDirectaService {
             }
         }
         return productosPorId;
-    }
-
-    private List<LoteBloqueado> bloquearLotesCandidatos(List<Integer> idsProductos, LocalDate hoy) {
-        return jdbcClient.sql("""
-                SELECT id_lote_producto, id_producto, codigo_lote, fecha_vencimiento,
-                       fecha_ingreso, stock_actual, costo_compra_unitario,
-                       porcentaje_descuento_urgencia, id_estado_alerta
-                FROM lote_producto
-                WHERE id_producto IN (:idsProductos)
-                  AND activo = TRUE
-                  AND stock_actual > 0
-                  AND id_estado_alerta <> 4
-                  AND (fecha_vencimiento IS NULL OR fecha_vencimiento > :hoy)
-                ORDER BY id_lote_producto ASC
-                FOR UPDATE
-                """)
-                .param("idsProductos", idsProductos)
-                .param("hoy", Date.valueOf(hoy))
-                .query((rs, rowNum) -> {
-                    Date fechaVencSql = rs.getDate("fecha_vencimiento");
-                    Timestamp fechaIngTs = rs.getTimestamp("fecha_ingreso");
-                    return new LoteBloqueado(
-                            rs.getObject("id_lote_producto", Integer.class),
-                            rs.getObject("id_producto", Integer.class),
-                            rs.getString("codigo_lote"),
-                            fechaVencSql != null ? fechaVencSql.toLocalDate() : null,
-                            fechaIngTs != null ? fechaIngTs.toLocalDateTime() : null,
-                            rs.getInt("stock_actual"),
-                            rs.getBigDecimal("costo_compra_unitario"),
-                            rs.getBigDecimal("porcentaje_descuento_urgencia"),
-                            rs.getInt("id_estado_alerta")
-                    );
-                })
-                .list();
     }
 
     private PlanVenta planificarSplitBatch(
@@ -533,99 +380,27 @@ public class VentaDirectaServiceImpl implements VentaDirectaService {
 
     private void descontarExistencias(List<LineaPlanificada> lineasPlanificadas, Map<Integer, Integer> cantidadesPorProducto) {
         for (LineaPlanificada linea : lineasPlanificadas) {
-            jdbcClient.sql("""
-                    UPDATE lote_producto
-                    SET stock_actual = stock_actual - :cantidad
-                    WHERE id_lote_producto = :idLote
-                    """)
-                    .param("cantidad", linea.cantidad())
-                    .param("idLote", linea.idLoteProducto())
-                    .update();
+            ventaJdbcRepository.descontarStockLote(linea.idLoteProducto(), linea.cantidad());
         }
 
         for (Map.Entry<Integer, Integer> entrada : cantidadesPorProducto.entrySet()) {
-            jdbcClient.sql("""
-                    UPDATE producto
-                    SET stock_total = stock_total - :cantidadTotal
-                    WHERE id_producto = :idProducto
-                    """)
-                    .param("cantidadTotal", entrada.getValue())
-                    .param("idProducto", entrada.getKey())
-                    .update();
+            ventaJdbcRepository.descontarStockTotalProducto(entrada.getKey(), entrada.getValue());
         }
-    }
-
-    private Integer insertarVenta(
-            String folio,
-            Integer idMetodoPago,
-            String clienteReferencia,
-            String referenciaPago,
-            PlanVenta planVenta,
-            MontosPago montosPago,
-            LocalDateTime ahora,
-            Integer idCajero,
-            Integer idCajaSesion) {
-
-        KeyHolder keyHolder = new GeneratedKeyHolder();
-        jdbcClient.sql("""
-                INSERT INTO venta (
-                    folio, id_canal_venta, id_estado_venta, id_metodo_pago,
-                    cliente_referencia, referencia_pago,
-                    subtotal, impuesto, descuento, total, monto_recibido, cambio_devuelto,
-                    fecha_creacion, fecha_pago, id_asesor, id_cajero, id_caja_sesion
-                ) VALUES (
-                    :folio, :idCanalVenta, :idEstadoVenta, :idMetodoPago,
-                    :clienteReferencia, :referenciaPago,
-                    :subtotal, :impuesto, :descuento, :total, :montoRecibido, :cambioDevuelto,
-                    :fechaCreacion, :fechaPago, :idAsesor, :idCajero, :idCajaSesion
-                )
-                """)
-                .param("folio", folio)
-                .param("idCanalVenta", CANAL_VENTA_MOSTRADOR_ID)
-                .param("idEstadoVenta", ESTADO_VENTA_PAGADO_ID)
-                .param("idMetodoPago", idMetodoPago)
-                .param("clienteReferencia", clienteReferencia)
-                .param("referenciaPago", referenciaPago, Types.VARCHAR)
-                .param("subtotal", planVenta.subtotal())
-                .param("impuesto", CERO)
-                .param("descuento", planVenta.descuento())
-                .param("total", planVenta.total())
-                .param("montoRecibido", montosPago.montoRecibido())
-                .param("cambioDevuelto", montosPago.cambioDevuelto())
-                .param("fechaCreacion", Timestamp.valueOf(ahora))
-                .param("fechaPago", Timestamp.valueOf(ahora))
-                .param("idAsesor", idCajero)
-                .param("idCajero", idCajero)
-                .param("idCajaSesion", idCajaSesion)
-                .update(keyHolder, "id_venta");
-
-        return extraerClaveGenerada(keyHolder, "venta");
     }
 
     private List<DetalleVentaResponseDto> insertarDetalles(Integer idVenta, List<LineaPlanificada> lineasPlanificadas) {
         List<DetalleVentaResponseDto> detalles = new ArrayList<>(lineasPlanificadas.size());
         for (LineaPlanificada linea : lineasPlanificadas) {
-            KeyHolder keyHolder = new GeneratedKeyHolder();
-            jdbcClient.sql("""
-                    INSERT INTO detalle_venta (
-                        cantidad, precio_venta_unitario, descuento_unitario, costo_compra_unitario,
-                        subtotal_linea, id_venta, id_producto, id_lote_producto
-                    ) VALUES (
-                        :cantidad, :precioVentaUnitario, :descuentoUnitario, :costoCompraUnitario,
-                        :subtotalLinea, :idVenta, :idProducto, :idLoteProducto
-                    )
-                    """)
-                    .param("cantidad", linea.cantidad())
-                    .param("precioVentaUnitario", linea.precioVentaUnitario())
-                    .param("descuentoUnitario", linea.descuentoUnitario())
-                    .param("costoCompraUnitario", linea.costoCompraUnitario())
-                    .param("subtotalLinea", linea.subtotalLinea())
-                    .param("idVenta", idVenta)
-                    .param("idProducto", linea.idProducto())
-                    .param("idLoteProducto", linea.idLoteProducto())
-                    .update(keyHolder, "id_detalle_venta");
-
-            Integer idDetalleVenta = extraerClaveGenerada(keyHolder, "detalle_venta");
+            Integer idDetalleVenta = ventaJdbcRepository.insertarDetalleVenta(new NuevoDetalleVentaCommand(
+                    idVenta,
+                    linea.idProducto(),
+                    linea.idLoteProducto(),
+                    linea.cantidad(),
+                    linea.precioVentaUnitario(),
+                    linea.descuentoUnitario(),
+                    linea.costoCompraUnitario(),
+                    linea.subtotalLinea()
+            ));
             detalles.add(new DetalleVentaResponseDto(
                     idDetalleVenta,
                     linea.idProducto(),
@@ -653,22 +428,14 @@ public class VentaDirectaServiceImpl implements VentaDirectaService {
         BigDecimal incrementoTarjeta = (METODO_TARJETA_DEBITO.equals(codigoMetodoPago)
                 || METODO_TARJETA_CREDITO.equals(codigoMetodoPago)) ? totalVenta : CERO;
 
-        jdbcClient.sql("""
-                UPDATE caja_sesion
-                SET total_ventas_efectivo = total_ventas_efectivo + :incrementoEfectivo,
-                    total_ventas_transferencia = total_ventas_transferencia + :incrementoTransferencia,
-                    total_ventas_tarjeta = total_ventas_tarjeta + :incrementoTarjeta,
-                    total_ingresos_brutos = total_ingresos_brutos + :incrementoIngresosBrutos,
-                    total_ganancia_neta = total_ganancia_neta + :incrementoGananciaNeta
-                WHERE id_caja_sesion = :idCajaSesion
-                """)
-                .param("incrementoEfectivo", incrementoEfectivo)
-                .param("incrementoTransferencia", incrementoTransferencia)
-                .param("incrementoTarjeta", incrementoTarjeta)
-                .param("incrementoIngresosBrutos", totalVenta)
-                .param("incrementoGananciaNeta", gananciaNetaVenta)
-                .param("idCajaSesion", idCajaSesion)
-                .update();
+        ventaJdbcRepository.actualizarAcumuladosCajaSesion(
+                idCajaSesion,
+                incrementoEfectivo,
+                incrementoTransferencia,
+                incrementoTarjeta,
+                totalVenta,
+                gananciaNetaVenta
+        );
     }
 
     private static String generarFolio(LocalDateTime ahora) {
@@ -681,48 +448,6 @@ public class VentaDirectaServiceImpl implements VentaDirectaService {
             return null;
         }
         return valor.trim();
-    }
-
-    private static Integer extraerClaveGenerada(KeyHolder keyHolder, String entidad) {
-        Number key = keyHolder.getKey();
-        if (key == null) {
-            throw new IllegalStateException("No se pudo obtener la clave generada para " + entidad);
-        }
-        return key.intValue();
-    }
-
-    private record UsuarioEstado(Integer idUsuario, boolean activo) {
-    }
-
-    private record MetodoPagoInfo(
-            Integer idMetodoPago,
-            String codigo,
-            boolean requiereReferenciaBancaria,
-            boolean activo) {
-    }
-
-    private record CajaSesionBloqueada(Integer idCajaSesion, Integer idEstadoCaja) {
-    }
-
-    private record ProductoBloqueado(
-            Integer idProducto,
-            String nombre,
-            BigDecimal precioVentaSugerido,
-            boolean esPerecedero,
-            int stockTotal,
-            boolean activo) {
-    }
-
-    private record LoteBloqueado(
-            Integer idLoteProducto,
-            Integer idProducto,
-            String codigoLote,
-            LocalDate fechaVencimiento,
-            LocalDateTime fechaIngreso,
-            int stockActual,
-            BigDecimal costoCompraUnitario,
-            BigDecimal porcentajeDescuentoUrgencia,
-            int idEstadoAlerta) {
     }
 
     private record LineaPlanificada(
@@ -746,25 +471,5 @@ public class VentaDirectaServiceImpl implements VentaDirectaService {
     }
 
     private record MontosPago(BigDecimal montoRecibido, BigDecimal cambioDevuelto) {
-    }
-
-    private record VentaCabeceraRow(
-            Integer idVenta,
-            String folio,
-            String codigoCanalVenta,
-            String codigoEstadoVenta,
-            String codigoMetodoPago,
-            String clienteReferencia,
-            String referenciaPago,
-            BigDecimal subtotal,
-            BigDecimal impuesto,
-            BigDecimal descuento,
-            BigDecimal total,
-            BigDecimal montoRecibido,
-            BigDecimal cambioDevuelto,
-            LocalDateTime fechaPago,
-            Integer idAsesor,
-            Integer idCajero,
-            Integer idCajaSesion) {
     }
 }
